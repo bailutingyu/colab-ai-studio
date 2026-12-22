@@ -1,0 +1,156 @@
+{
+  "tela_version": "v0.5.25",
+  "repo": "sfumato-ai/tela",
+  "license_notice": "Tela 二进制遵循 Sfumato Source-Available Community License v1.0（个人、学术及年营收与外部融资均低于 100 万美元的组织免费）。",
+  "assets": {
+    "linux-x64": {
+      "filename": "tela-linux-x86_64.tar.gz",
+      "url": "https://github.com/sfumato-ai/tela/releases/download/v0.4.21/tela-linux-x86_64.tar.gz"
+    },
+    "win32-x64": {
+      "filename": "tela-windows-x86_64.zip",
+      "url": "https://github.com/sfumato-ai/tela/releases/download/v0.4.21/tela-windows-x86_64.zip"
+    }
+  },
+  "models": [
+    {
+      "id": "text_int8",
+      "title": "文本编码器 · Qwen3-VL-32B (INT8)",
+      "folder": "text_encoders",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "repo_path": "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "filename": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "gb": 27.14,
+      "required": true,
+      "modes": [
+        "t2v",
+        "i2v",
+        "r2v",
+        "image"
+      ],
+      "note": "所有模式必需，理解中英文提示词、台词与参考图。"
+    },
+    {
+      "id": "vae_video_int8",
+      "title": "视频 VAE (INT8 ConvRot)",
+      "folder": "vae",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "repo_path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+      "filename": "minimax_h3_video_vae_int8_convrot.safetensors",
+      "gb": 3.17,
+      "required": true,
+      "modes": [
+        "t2v",
+        "i2v",
+        "r2v"
+      ],
+      "note": "含完整编解码器，省 2 GB 显存，画质与 FP16 几乎无差。"
+    },
+    {
+      "id": "vae_audio",
+      "title": "音频 VAE (BigVGAN FP32)",
+      "folder": "vae",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "repo_path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+      "filename": "minimax_h3_audio_vae_fp32.safetensors",
+      "gb": 0.61,
+      "required": true,
+      "modes": [
+        "t2v",
+        "i2v",
+        "r2v"
+      ],
+      "note": "生成 32 kHz 立体声对白/音效/配乐必需。"
+    },
+    {
+      "id": "dit_fl2va_int4",
+      "title": "主模型 · 文生/图生 FL2VA (Tela INT4/W4A8)",
+      "folder": "diffusion_models",
+      "repo": "sfumato-ai/MiniMax-H3-INT4",
+      "repo_path": "dit/minimax-h3-fl2va-int4.safetensors",
+      "filename": "minimax-h3-fl2va-int4.safetensors",
+      "gb": 11.8,
+      "required": false,
+      "recommended": true,
+      "modes": [
+        "t2v",
+        "i2v"
+      ],
+      "note": "通用 30/40/50 系显卡，加载约 1.4 秒，16GB+ 显存 50/50 全驻留零 offload。"
+    },
+    {
+      "id": "dit_ref2va_int4",
+      "title": "主模型 · 锁人物参考生 Ref2VA (Tela INT4/W4A8)",
+      "folder": "diffusion_models",
+      "repo": "sfumato-ai/MiniMax-H3-INT4",
+      "repo_path": "dit/minimax-h3-ref2va-int4.safetensors",
+      "filename": "minimax-h3-ref2va-int4.safetensors",
+      "gb": 11.8,
+      "required": false,
+      "recommended": true,
+      "modes": [
+        "r2v"
+      ],
+      "note": "多图/参考视频/参考音色锁人物，4090 上 50/50 全驻留，占 13.8 GB 显存。"
+    },
+    {
+      "id": "dit_image_int4",
+      "title": "主模型 · 原生 16MP 生图 H3-Image (Tela INT4/W4A8)",
+      "folder": "diffusion_models",
+      "repo": "sfumato-ai/MiniMax-H3-INT4",
+      "repo_path": "dit/minimax-h3-image-int4.safetensors",
+      "filename": "minimax-h3-image-int4.safetensors",
+      "gb": 11.8,
+      "required": false,
+      "modes": [
+        "image"
+      ],
+      "note": "6 步原生高像素静图，4090 DiT 采样不到 1 秒。"
+    },
+    {
+      "id": "vae_image_ostris",
+      "title": "2D 静图 VAE (Ostris FP16)",
+      "folder": "vae",
+      "repo": "ostris/ostris_h3_image_vae",
+      "repo_path": "ostris_h3_image_vae_fp16.safetensors",
+      "filename": "ostris_h3_image_vae_fp16.safetensors",
+      "gb": 1.11,
+      "required": false,
+      "modes": [
+        "image"
+      ],
+      "note": "生图推荐（或使用官方 minimax_h3_image_vae_fp16.safetensors）。"
+    },
+    {
+      "id": "lora_pika_fl2va",
+      "title": "加速 LoRA · Pika H3 Flex 6 步 (FL2VA)",
+      "folder": "loras",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "repo_path": "loras/pika_h3_flex_fl2va_v1_bf16.safetensors",
+      "filename": "pika_h3_flex_fl2va_v1_bf16.safetensors",
+      "gb": 1.96,
+      "required": false,
+      "recommended": true,
+      "modes": [
+        "t2v",
+        "i2v"
+      ],
+      "note": "文生/图生 6 步极速出片，4090 实测 15 秒高清竖屏约 3 分 40 秒。"
+    },
+    {
+      "id": "lora_pika_ref2va",
+      "title": "加速 LoRA · Pika H3 Flex 6 步 (Ref2VA)",
+      "folder": "loras",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "repo_path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+      "filename": "pika_h3_flex_ref2va_v1_bf16.safetensors",
+      "gb": 1.96,
+      "required": false,
+      "recommended": true,
+      "modes": [
+        "r2v"
+      ],
+      "note": "参考生锁人物 6 步极速出片，热常驻 5 秒高清约 54 秒。"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# 本地敏感配置与运行时状态
+.env
+.env.*
+!.env.example
+outputs/*
+!outputs/.gitkeep
+apps/*/outputs/
+apps/*/uploads/
+apps/*/voices/
+apps/*/thumbs/
+apps/*/logs/
+apps/qwen-image-webui/config.json
+apps/minimax-h3-webui/config.json
+apps/tela-webui/config.json
+apps/*/.running.json
+
+# Python / 系统缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+*.pid
+*.lock
+*.zip
+.DS_Store
+.vscode/
+.idea/

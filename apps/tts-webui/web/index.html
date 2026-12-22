@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTS 克隆工作台</title>
+<script>
+/* 主题探测必须在样式表之前，晚一步就会先闪一帧亮色再跳暗色 */
+(function () {
+  var t = localStorage.getItem('theme');
+  if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<!-- 字体本地托管：以前直连 fonts.googleapis.com，网络不通时首屏干等几秒 -->
+<link rel="stylesheet" href="/web/fonts/fonts.css">
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brandname">TTS 克隆工作台</div>
+  <nav class="tabs">
+    <button class="tabbtn on" data-tab="studio">工作台</button>
+    <button class="tabbtn" data-tab="gallery">成果库</button>
+    <button class="tabbtn" data-tab="voices">声音库</button>
+  </nav>
+  <div class="topright">
+    <button id="connBtn" class="connbtn" title="连接详情">
+      <i id="connDot" class="dot unknown"></i><span id="connText">连接中…</span>
+    </button>
+    <span id="gpuBox" class="gpubox" hidden>
+      显存<span class="vrambar"><i id="vramFill"></i></span><span id="vramText"></span>
+    </span>
+    <button id="themeBtn" class="iconact" title="切换明暗">◐</button>
+  </div>
+</header>
+
+<div id="failBar" class="failbar" hidden>
+  <i class="dot bad pulse"></i>
+  <span id="failText"></span>
+  <button class="linkact" id="failReconn">重新连接</button>
+  <button class="linkact" id="failDeploy">部署网关</button>
+  <button class="linkact mut" id="failClose">关掉</button>
+</div>
+
+<div id="connPanel" class="connpanel" hidden>
+  <div class="cptitle">Windows 连接</div>
+  <div id="connDetail" class="cpdetail">—</div>
+  <div class="cpacts">
+    <button class="linkact" id="reconnBtn">重新连接</button>
+    <button class="linkact" id="deployBtn">部署网关到 Windows</button>
+  </div>
+  <pre id="connLog" class="monolog" hidden></pre>
+</div>
+
+<main>
+
+<!-- ═══════════ 工作台 ═══════════ -->
+<section class="tab on" id="tab-studio">
+  <div class="pagehead">
+    <h1 id="studioTitle">新的一条配音</h1>
+    <span class="pagesub" id="studioSub">写好文字 → 选声音与引擎 → 生成</span>
+    <div class="pillgroup tight kindpick" id="kindPick">
+      <button class="pill sm" data-kind="single">单人配音</button>
+      <button class="pill sm" data-kind="dialog">多人对话</button>
+    </div>
+  </div>
+
+  <div class="composer">
+    <textarea id="genText" placeholder="要合成的文本贴在这里…写完会实时估算字数与耗时。"></textarea>
+    <div class="composerfoot">
+      <span id="charLine">0 字</span>
+      <label class="chk" title="把 2026年 / 35% / 1999元 这类写法改成明确的口语读法，改完可预览"><input type="checkbox" id="normChk"> 文本预处理</label>
+      <button class="linkact" id="normPreview">预览改写</button>
+      <button class="linkact" id="planToggle">长稿切段 ▾</button>
+      <button class="linkact" id="advToggle">高级参数 ▾</button>
+    </div>
+    <div class="planbox" id="planBox" hidden>
+      <div class="advrow">
+        <span class="advlabel">每段约</span>
+        <input type="text" id="planSeg" class="mini" value="300"><span class="advlabel">字</span>
+        <span class="advlabel">项目名</span>
+        <input type="text" id="planProject" class="wide" placeholder="例如：第 9 期口播">
+        <button class="linkact" id="planBtn">预览分段</button>
+      </div>
+      <div class="advnote" id="planNote">长稿切成多条任务排队跑：中间断了只丢一段，跑完可一键拼成整条。</div>
+      <div id="planList" class="planlist"></div>
+      <div class="planacts" id="planActs" hidden>
+        <button class="genbtn sm" id="planGo">批量生成</button>
+        <label class="chk"><input type="checkbox" id="planMerge" checked> 跑完自动拼成一条</label>
+      </div>
+    </div>
+    <div class="advbox" id="advBox" hidden>
+      <div class="advrow">
+        <span class="advlabel">切分</span>
+        <div class="pillgroup tight" id="modePick">
+          <button class="pill sm on" data-mode="auto">自动</button>
+          <button class="pill sm" data-mode="whole">整段</button>
+          <button class="pill sm" data-mode="split">逐句</button>
+        </div>
+        <span class="advnote" id="modeNote"></span>
+      </div>
+      <div class="advrow opts" id="advFields"></div>
+    </div>
+  </div>
+
+  <div class="pickrow">
+    <div class="pickgroup" id="voiceGroup">
+      <span class="picklabel">声音</span>
+      <div id="voicePick" class="avatars"></div>
+      <span id="voiceNote" class="pickmeta"></span>
+    </div>
+    <div class="pickgroup castgroup" id="castGroup" hidden>
+      <span class="picklabel">角色</span>
+      <div id="castPick" class="castpick"></div>
+    </div>
+    <div class="pickgroup grow">
+      <span class="picklabel">引擎</span>
+      <div id="enginePick" class="pillgroup"></div>
+    </div>
+  </div>
+
+  <div class="genrow">
+    <button id="genBtn" class="genbtn">▶ 开始生成</button>
+    <span id="genHint" class="genhint"></span>
+  </div>
+
+  <div class="bottomgrid">
+    <div id="runCol"></div>
+    <aside class="rail">
+      <div class="railhead">
+        <span class="seclabel">引擎与显存</span>
+        <button class="linkact xs" id="mgBtn">管理</button>
+      </div>
+      <div id="engineList" class="engrows"></div>
+      <div class="railnote" id="railNote"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ═══════════ 成果库 ═══════════ -->
+<section class="tab" id="tab-gallery">
+  <div class="pagehead">
+    <h1>成果库</h1>
+    <span class="pagesub" id="galCount"></span>
+    <div class="galfilters">
+      <select id="fEngine"><option value="">全部引擎</option></select>
+      <select id="fVoice"><option value="">全部声音</option></select>
+      <select id="fProject"><option value="">全部项目</option></select>
+      <input id="fSearch" type="search" placeholder="搜完整正文…">
+    </div>
+  </div>
+  <div id="galBulk" class="galbulk" hidden>
+    <span id="galBulkText"></span>
+    <button class="linkact" id="galSelProject" hidden>选中本项目全部</button>
+    <button class="linkact" id="galMerge">按顺序拼成一条</button>
+    <button class="linkact mut" id="galClearSel">取消选择</button>
+  </div>
+  <div id="galleryList"></div>
+  <div class="galmore"><button class="linkact" id="galMore" hidden>加载更多</button></div>
+</section>
+
+<!-- ═══════════ 声音库 ═══════════ -->
+<section class="tab" id="tab-voices">
+  <div class="pagehead">
+    <h1>声音库</h1>
+    <span class="pagesub">参考音频 5~10 秒最稳 · 转写需与音频逐字对应</span>
+    <div class="galfilters">
+      <input id="vSearch" type="search" placeholder="搜名字 / 转写…">
+    </div>
+  </div>
+  <div class="voiceadd">
+    <label class="filebtn">导入音频文件…<input type="file" id="voiceFile" accept="audio/*" hidden></label>
+    <span class="or">或</span>
+    <input id="voicePath" type="text" placeholder="粘贴本机文件路径（wav/mp3/m4a）">
+    <input id="voiceName" type="text" placeholder="声音名字">
+    <button class="linkact" id="voiceAddBtn">导入</button>
+    <span class="note">导入自动转单声道 16-bit wav；参考超过引擎上限会在生成前被拦下</span>
+  </div>
+  <div id="voiceList"></div>
+</section>
+
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/web/app.js"></script>
+</body>
+</html>

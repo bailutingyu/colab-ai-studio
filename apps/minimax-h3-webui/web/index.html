@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniMax H3 · ComfyUI 工作台</title>
+<script>
+/* 必须在样式表之前跑：晚一步就会先闪一帧亮色再跳暗色。
+   没手动选过就跟随系统。 */
+(function () {
+  var t = null;
+  // 嵌在 DeepSeek Harness 插件里（?embed=dsh）：换官方皮肤，深浅色听 Harness 的，不读本地记忆
+  var q = new URLSearchParams(location.search);
+  if (q.get('embed') === 'dsh') {
+    document.documentElement.dataset.embed = 'dsh';
+    t = q.get('theme') === 'dark' ? 'dark' : 'light';
+  } else {
+    try { t = localStorage.getItem('h3theme'); } catch (e) { }
+    // 非阻塞加载 Archivo 字体：有网时自动切入，内网/离线环境零等待直接用系统字体渲染
+    var fl = document.createElement('link');
+    fl.rel = 'stylesheet';
+    fl.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap';
+    fl.media = 'print';
+    fl.onload = function () { fl.media = 'all'; };
+    document.head.appendChild(fl);
+  }
+  if (t !== 'light' && t !== 'dark')
+    t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="/web/canvas.css">
+<link rel="stylesheet" href="/web/dsh.css">
+</head>
+<body>
+
+<div class="stickytop">
+<header>
+  <div class="brand">
+    <b>MINIMAX H3</b><i></i><span class="sub">工作台</span>
+  </div>
+
+  <button id="btnProj" class="projbtn" title="切换 / 新建 / 重命名 / 删除项目">
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span class="nm" id="projName">默认项目</span>
+    <span class="car">▾</span>
+  </button>
+
+  <nav>
+    <button data-tab="gen" class="active">生成</button>
+    <button data-tab="canvas">画布</button>
+    <button data-tab="dir">导演</button>
+    <button data-tab="env">检查</button>
+    <button data-tab="wf">工作流</button>
+  </nav>
+
+  <div class="hstat">
+    <span class="it" id="connBox" title="点一下改 ComfyUI 地址">
+      <span id="connDot" class="dot"></span><span id="connUrl" class="link mute">未连接</span>
+    </span>
+    <button class="thmbtn" id="btnTheme" title="切换深浅色"></button>
+    <span class="num" id="vramTxt"></span>
+    <button class="link mute" id="btnFree" hidden
+            title="让 ComfyUI 卸掉常驻的模型、连同 offload 在系统内存里的权重一起放掉。
+不杀进程，下次出片会自动重新加载（多花一两分钟）。要把卡腾给别的模型时用。">腾出显存</button>
+    <button class="link" id="btnEnvJump" hidden></button>
+  </div>
+</header>
+
+<!-- 连不上 ComfyUI：通栏红条，常驻到连上为止 -->
+<div class="connbanner" id="connBanner" hidden>
+  <span class="t">连不上 ComfyUI</span>
+  <span class="m" id="connBannerMsg"></span>
+  <span class="spacer"></span>
+  <button id="btnConnSwitch" hidden></button>
+  <button id="btnConnRetry">重试</button>
+  <button class="ghost" id="btnConnEdit">改地址</button>
+</div>
+
+<!-- 失败常驻条：不自动消失，给按顺序的解法和出口 -->
+<div class="failbar" id="failBar" hidden>
+  <span class="stage err">失败</span>
+  <div class="fb">
+    <div class="t" id="failTitle"></div>
+    <div class="d" id="failTip"></div>
+  </div>
+  <span class="spacer"></span>
+  <button class="link" id="failLog">看完整日志</button>
+  <button class="link" id="failCopy">复制报错</button>
+  <button class="link mute" id="failClose">关掉</button>
+</div>
+
+<!-- 全局运行条：生成页 / 导演页哪边在跑就显示哪边 -->
+<div class="runbar" id="runbar" hidden>
+  <div class="bar"><i id="runFill"></i></div>
+  <div class="line">
+    <span class="stage run" id="runStage">采样中</span>
+    <button class="link runproj" id="runProj" hidden
+            title="任务属于这个项目，点一下切过去看"></button>
+    <span class="num" id="runStep"></span>
+    <span class="dim num" id="runTime"></span>
+    <span class="dim" id="runWhat"></span>
+    <span class="spacer"></span>
+    <button class="link mute" id="runLog">日志</button>
+    <button class="link" id="runPause" hidden
+            title="不打断当前这段，等它出片后再停 —— 一段十几二十分钟，硬中断等于全扔了">跑完这段就停</button>
+    <button class="link" id="runStop">中断</button>
+  </div>
+</div>
+</div>
+
+<main>
+
+<!-- ══════════════ 生成 ══════════════ -->
+<section class="tab active" id="tab-gen">
+  <div class="split">
+    <aside class="side">
+
+      <div class="card">
+        <div class="lb">玩法</div>
+        <div class="seg" id="modeBox"></div>
+        <p class="hint" id="modeNote"></p>
+      </div>
+
+      <!-- 片段接力：从画廊某条的末尾长出来，而不是从静止末帧重新起身 -->
+      <div class="card" id="boxChain" hidden>
+        <div class="row" style="margin-bottom:10px">
+          <span class="kicker">片段接力</span>
+          <button class="link mute" id="chainClear" style="margin-left:auto">取消接力</button>
+        </div>
+        <div class="chainpin">
+          <video id="chainThumb" muted preload="metadata"></video>
+          <div class="cp">
+            <b id="chainTitle"></b>
+            <div class="sm dim num" id="chainMeta"></div>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="lb sm">钉住帧数</div>
+          <div class="seg tight" id="chainCtxSeg"></div>
+        </div>
+        <p class="hint" id="chainEcho"></p>
+        <details style="margin-top:8px">
+          <summary>什么时候该用接力</summary>
+          <div class="hint" style="margin-top:8px">
+            <p style="margin:0 0 8px">钉住上一条末尾的画面帧 + 1 秒声音当作开头条件，
+              生成完再把这段剪掉 —— 下一段是从上一段的<b>真实运动</b>里长出来的，
+              而不是从一张静止的末帧重新起身。</p>
+            <p style="margin:0 0 8px"><b>适合</b>：口播、固定机位人物这类连续镜头 ——
+              同一镜头被切成几段时用它，语流不断、接缝几乎看不出来。</p>
+            <p style="margin:0 0 8px"><b>不适合</b>：布料飘动、大幅动作、快速运镜这类高动态镜头
+              —— 实测反而比硬切更糟。换镜头 / 换机位 / 换景别也一律别开。</p>
+            <p style="margin:0">提示词三条硬要求：① 光线亮度机位景别照抄上一段写死；
+              ② 别写「开头静默两秒」（换机位才用的缓冲，同机位写了会切断语流）；
+              ③ 别写与上一段矛盾的人物安排，模型会把两者叠加而不是替换。</p>
+          </div>
+        </details>
+      </div>
+
+      <!-- 图生：效果预设（社区效果 LoRA + 定死的参数，后端 workflow.PRESETS 展开） -->
+      <div class="card" id="boxPreset" hidden>
+        <div class="row" style="margin-bottom:8px">
+          <span class="kicker">效果预设</span>
+          <span class="sm dim" style="margin-left:auto">可选</span>
+        </div>
+        <div class="seg tight" id="presetSeg"></div>
+        <div class="row" id="presetCanvasRow" hidden style="margin-top:10px;gap:10px">
+          <span class="sm dim">画幅</span>
+          <div class="seg tight" id="presetCanvasSeg">
+            <button data-v="square" class="on" title="LoRA 训练尺寸，最稳；非方图居中裁掉两边 / 上下">方图 768²（居中裁）</button>
+            <button data-v="image" title="按原图比例出片，整张图都入画；作者没训过非方图，属于实测扩展">跟随原图（整张入画）</button>
+          </div>
+        </div>
+        <p class="hint" id="presetHint"></p>
+      </div>
+
+      <!-- 图生：首尾帧 -->
+      <div class="card" id="boxFrames" hidden>
+        <div class="lb">首帧 / 尾帧</div>
+        <div class="grid2">
+          <div>
+            <div class="slot" id="slotFirst"><span>＋ 首帧</span></div>
+            <div class="slotcap"><b>首帧</b></div>
+          </div>
+          <div>
+            <div class="slot" id="slotLast"><span>＋ 尾帧</span></div>
+            <div class="slotcap dim">可选</div>
+          </div>
+        </div>
+        <p class="hint">只给首帧＝让照片动起来；只给尾帧＝倒推过程；首尾都给＝模型补中间。</p>
+      </div>
+
+      <!-- 参考生：参考素材 -->
+      <div class="card" id="boxRefs" hidden>
+        <div class="row" style="margin-bottom:10px">
+          <span class="kicker">参考素材</span>
+          <span class="kicker num" id="refCount" style="margin-left:auto;letter-spacing:0"></span>
+        </div>
+        <div class="reflist" id="refImages"></div>
+        <div class="acts" style="margin-top:10px">
+          <button class="link" data-add="image">＋ 参考图</button>
+          <button class="link" data-add="video">＋ 参考视频</button>
+          <button class="link" data-add="audio">＋ 参考音频</button>
+        </div>
+        <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--divider)">
+          <span class="sm dim">参考图精度</span>
+          <div class="seg tight" id="refSizeSeg" style="margin-left:auto">
+            <button data-refsize="match" class="on">match 快</button>
+            <button data-refsize="max">max 最像</button>
+          </div>
+        </div>
+        <p class="hint">提示词里用 &lt;Picture 1&gt;、&lt;Video 1&gt;、&lt;Audio 1&gt; 指第几个素材。</p>
+      </div>
+
+      <!-- 配音驱动（三种模式都能用；ComfyUI 0.33 起的 AddGuide 节点） -->
+      <div class="card" id="boxGuide">
+        <div class="row" style="margin-bottom:8px">
+          <span class="kicker">配音驱动</span>
+          <span class="sm dim" style="margin-left:auto">可选</span>
+        </div>
+        <div class="row">
+          <div class="slot slot-audio" id="slotGuide"><span>＋ 配音（TTS / 自录台词 / 一段歌）</span></div>
+        </div>
+        <p class="hint" id="guideHint">给一段音频，模型从第 0 帧起照它对口型、配画面——声音就是这条，不再靠音色描述去赌。
+          超出片长的部分自动裁掉；提示词里仍要写清谁在说、说什么情绪。</p>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <span class="kicker">提示词</span>
+          <span class="kicker num" id="wordCount" style="margin-left:auto;letter-spacing:0"></span>
+          <button class="link" id="btnTips">写法</button>
+        </div>
+        <textarea id="prompt" rows="9" spellcheck="false"
+          placeholder="用英文写效果最好。例：A woman in a red coat walks along a rainy neon street at night, medium shot, slow dolly-in. She stops, looks at the camera and says: &quot;I told you I would come back.&quot; Rain patters on the pavement, distant traffic hum, a low tense string swell."></textarea>
+        <div class="row" style="margin-top:8px;gap:6px">
+          <button class="mini" data-snip="line">＋ 台词</button>
+          <button class="mini" data-snip="sfx">＋ 音效</button>
+          <button class="mini" data-snip="cut">＋ CUT 分镜</button>
+          <button class="mini" data-snip="cam">＋ 运镜</button>
+          <select class="mini" id="fxPick" title="官方特效 embeddings：选一个插进提示词，一个词换一套运镜 / 特效">
+            <option value="">＋ 特效</option>
+          </select>
+        </div>
+        <div id="tips" class="tips" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="lb">画面</div>
+        <div class="grid2 c6">
+          <div class="c4">
+            <div class="lb sm">画质</div>
+            <div class="seg tight" id="qualitySeg"></div>
+          </div>
+          <div class="c2">
+            <div class="lb sm">时长（秒）</div>
+            <input id="seconds" class="num" type="number" min="2" max="15" step="0.5" value="5">
+          </div>
+          <div class="full">
+            <div class="lb sm">画幅</div>
+            <div class="seg tight" id="aspectSeg"></div>
+          </div>
+          <div>
+            <div class="lb sm">步数</div>
+            <input id="steps" class="num" type="number" min="4" max="60" step="1" value="25"
+                   title="官方模板 25 步；调低更快但画面会糊">
+            <label class="ck" style="margin-top:8px"><input type="checkbox" id="turbo">
+              Turbo <span class="sm dim" id="turboNote"></span></label>
+          </div>
+          <div>
+            <div class="lb sm">种子（0＝随机）</div>
+            <input id="seed" class="num" type="number" min="0" step="1" value="0">
+          </div>
+          <div class="full">
+            <div class="lb sm">实际输出</div>
+            <div class="row" style="gap:10px">
+              <span class="ro" id="sizeEcho">—</span>
+              <span class="sm dim num" id="frameEcho"></span>
+            </div>
+          </div>
+        </div>
+        <p class="hint" id="qualityNote"></p>
+      </div>
+
+      <div class="card" style="padding:0">
+        <button id="btnAdv" class="row" style="width:100%;background:none;border:0;padding:14px 20px;cursor:pointer;text-align:left;gap:10px">
+          <span class="kicker">高级</span>
+          <span class="sm dim" id="advEcho"></span>
+          <span class="link" style="margin-left:auto" id="advLabel">展开</span>
+        </button>
+        <div id="advBox" hidden style="padding:0 20px 16px">
+          <div class="grid1" id="modelPick"></div>
+          <p class="hint" id="turboHint"></p>
+          <label class="ck"><input type="checkbox" id="sage" checked> SageAttention 加速
+            <span class="sm dim" id="sageNote"></span></label>
+          <label class="ck"><input type="checkbox" id="sparse"> 稀疏注意力加速</label>
+          <p class="hint" id="sparseNote" style="margin-top:4px"></p>
+          <div class="grid2" style="margin-top:12px">
+            <div>
+              <div class="lb sm">画面 Sigma Shift（0＝默认）</div>
+              <input id="shiftV" class="num" type="number" min="0" max="30" step="0.5" value="0">
+            </div>
+            <div>
+              <div class="lb sm">声音 Sigma Shift（0＝默认）</div>
+              <input id="shiftA" class="num" type="number" min="0" max="30" step="0.5" value="0">
+            </div>
+            <div>
+              <div class="lb sm">稀疏阈值 tau（默认 1.3）</div>
+              <input id="sparseTau" class="num" type="number" min="0" max="4" step="0.1" value="1.3">
+            </div>
+          </div>
+          <p class="hint">画面 Shift 调高（12→16）可抑制运动崩坏，细节会略减；不确定就都留 0。
+            稀疏阈值越高越稀疏越快：1.0 留约 16% 的精确块，1.3 默认，1.5 约 7%，2.0 约 2.7%——超过 1.5 先看画面再上正片。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <button id="btnGen" class="act wide" style="padding:13px 16px;font-size:15px">
+          ▶ 生成
+          <span style="font-weight:400;font-size:13px;opacity:.85;margin-left:10px" id="genSub"></span>
+          <span class="num" style="margin-left:auto;font-weight:400;font-size:12px;opacity:.85" id="genEta"></span>
+        </button>
+        <button id="btnStop" class="act warn wide" hidden style="padding:13px 16px">■ 中断</button>
+        <p class="hint" id="genBlock" hidden></p>
+        <p class="hint">首次运行要从磁盘加载 20GB+ 权重，会久一些。</p>
+        <details id="logBox" style="margin-top:10px">
+          <summary>运行日志</summary>
+          <pre id="jobLog" class="log"></pre>
+        </details>
+      </div>
+    </aside>
+
+    <div class="mainCol">
+      <div class="sechead">
+        <span class="kicker">出片结果</span>
+        <b id="galCount">还没有</b>
+        <span class="spacer"></span>
+        <div class="seg tight" id="galViewSeg">
+          <button data-gview="grid" class="on">网格</button>
+          <button data-gview="list">列表</button>
+        </div>
+        <button class="link" id="btnExportAll" title="把这个项目的成片整批复制到本机某个文件夹">下载全部</button>
+        <button class="link" id="btnRefreshGal">刷新</button>
+      </div>
+      <div id="gallery" class="gallery"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 导演 ══════════════ -->
+<section class="tab" id="tab-dir">
+
+  <div class="dirbar">
+    <div class="row" style="gap:12px">
+      <h4 id="dHeadTitle">未命名</h4>
+      <span class="sm dim num" id="dCount"></span>
+    </div>
+    <button class="mini" id="btnPool">素材库 <span id="poolNum" class="num">0</span>
+      <span id="poolCaret">×</span></button>
+    <button class="it link mute" id="btnLlm" style="display:inline-flex;align-items:center;gap:7px;font-weight:400;font-size:12px">
+      <span id="llmDot" class="dot"></span><span id="llmName">分镜引擎</span>
+    </button>
+    <span class="spacer"></span>
+    <div class="steps" id="dSteps">
+      <button data-phase="plan" id="stepPlan">① 生成方案</button>
+      <button data-phase="prompt" id="stepPrompt">② 写提示词</button>
+      <button data-phase="render" id="stepRender">③ 开始出片</button>
+      <button data-phase="stitch" id="stepStitch">④ 一键成片</button>
+    </div>
+    <span class="sm" id="stepNote" style="color:var(--a800)"></span>
+    <button class="link" id="btnDirStop" hidden>停下</button>
+  </div>
+
+  <div class="dirgrid withpool" id="dirGrid">
+
+    <aside class="side" id="dirSide">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <span class="kicker">剧本</span>
+          <span class="kicker num" id="dSaved" style="margin-left:auto;letter-spacing:0"></span>
+        </div>
+        <textarea id="dScript" rows="16" spellcheck="false" style="line-height:1.75;font-size:13.5px"
+          placeholder="整段贴进来就行，多长都可以。&#10;可以是分场剧本，也可以是一段故事梗概 —— 拆分镜的活交给 AI。"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="lb">片子设定</div>
+        <div class="grid2">
+          <div><div class="lb sm">片名</div><input id="dTitle" placeholder="随便起，用来认项目"></div>
+          <div><div class="lb sm">期望总时长（秒）</div>
+            <input id="dTotal" class="num" type="number" min="0" max="1800" step="10" placeholder="留空＝AI 决定"></div>
+          <div><div class="lb sm">每段大约（秒）</div>
+            <input id="dPer" class="num" type="number" min="2" max="15" step="1" value="8"></div>
+          <div><div class="lb sm">步数</div>
+            <input id="dSteps2" class="num" type="number" min="4" max="60" step="1" value="25"></div>
+          <div><div class="lb sm">画质</div><div class="seg tight" id="dQualitySeg"></div></div>
+          <div><div class="lb sm">画幅</div><div class="seg tight" id="dAspectSeg"></div></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="lb sm">参考图精度</div>
+          <div class="seg tight" id="dRefSizeSeg">
+            <button data-drefsize="match" class="on">match 快</button>
+            <button data-drefsize="max">max 最像但慢</button>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="lb sm">整体风格（可留空）</div>
+          <input id="dStyle" placeholder="例：写实电影感，暖色调，浅景深">
+        </div>
+        <div style="margin-top:12px">
+          <div class="lb sm">主模型档（参考生 ref2va）</div>
+          <select id="dUnet"></select>
+          <p class="hint" id="dUnetNote"></p>
+        </div>
+        <div class="row" style="gap:24px;margin-top:14px">
+          <label class="ck" style="margin:0"><input type="checkbox" id="dChainOn">
+            允许片段接力 <span id="chainDot" class="dot"></span></label>
+          <label class="ck" style="margin:0"><input type="checkbox" id="dSage"> SageAttention 加速</label>
+          <label class="ck" style="margin:0"><input type="checkbox" id="dSparse"> 稀疏注意力加速</label>
+          <label class="ck" style="margin:0"><input type="checkbox" id="dTurbo"> Turbo 试稿档</label>
+        </div>
+        <p class="hint" id="dSageNote"></p>
+        <p class="hint" id="dTurboNote"></p>
+        <p class="hint" id="chainNote">同一镜头被切开的地方自动接上，看不出拼接。由 AI 逐段判断，方案里可手动改。</p>
+      </div>
+    </aside>
+
+    <div class="gutter" id="gutter1" title="拖动调整栏宽（双击复位）"></div>
+
+    <div class="mainCol" id="dirMain">
+      <div class="sechead">
+        <span class="kicker">分镜</span>
+        <b id="dClipNum"></b>
+        <span class="spacer"></span>
+        <button class="link" id="btnAddClip">＋ 加一段</button>
+        <a class="link" id="dFinal" hidden target="_blank">看成片</a>
+      </div>
+      <div id="dReview"></div>
+      <div class="note lock" id="dLockTip" hidden>
+        <b>出片中，方案暂时只能看不能改。</b>
+        这时候改了也存不住——出片进程手里攥着一份方案，每出完一段就整份写回，
+        会把你的改动盖掉。要改就用顶部运行条的「跑完这段就停」。
+      </div>
+      <div id="dClips"></div>
+      <details id="dLogBox" style="padding:12px 24px;border-top:1px solid var(--n300)">
+        <summary>运行日志</summary>
+        <pre id="dLog" class="log"></pre>
+      </details>
+    </div>
+
+    <div class="gutter" id="gutter2" title="拖动调整栏宽（双击复位）"></div>
+
+    <div class="poolcol" id="poolCol">
+      <div class="sechead" style="padding:13px 16px">
+        <span class="kicker">素材库</span>
+        <b id="poolCount"></b>
+        <button class="link mute" id="btnPoolClose" style="margin-left:auto;font-size:16px">×</button>
+      </div>
+      <div style="padding:12px 16px;border-bottom:2px solid var(--divider)">
+        <button id="btnPickFolder" class="mini" style="width:100%;justify-content:center">
+          📁 选文件夹导入</button>
+        <div id="dFolderEcho" class="hint mono" hidden
+             style="overflow-wrap:anywhere;font-size:11px"></div>
+        <p class="hint">单段上限 9 图 + 3 视频 + 3 音频；库可以更大，每段只挑用得上的。
+          也可以 <span class="mini-link" id="btnAddOne">单个添加</span>。</p>
+      </div>
+      <div id="dPool"></div>
+      <div style="padding:12px 16px">
+        <button id="btnTidy" class="mini" style="width:100%;justify-content:center">✨ AI 梳理素材说明</button>
+        <label class="ck2" style="margin-top:8px"><input type="checkbox" id="dTidyAll"> 覆盖已有说明</label>
+        <p class="hint">说明是写提示词的原料。本地 Claude / Codex 引擎会逐张打开图片看过再写。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 画布 ══════════════ -->
+<!-- 节点 + 连线的自由创作面板，逻辑全在 canvas.js -->
+<section class="tab" id="tab-canvas">
+  <div class="cv" id="cvRoot"></div>
+</section>
+
+<!-- ══════════════ 检查 ══════════════ -->
+<section class="tab" id="tab-env">
+  <div id="envHero"></div>
+  <div class="pad narrow" id="envBody"></div>
+</section>
+
+<!-- ══════════════ 工作流 ══════════════ -->
+<section class="tab" id="tab-wf">
+  <div class="wfbar">
+    <span class="kicker">这次要跑的工作流</span>
+    <div class="seg tight" id="wfModes"></div>
+    <span class="sm dim num" id="wfMeta"></span>
+    <span class="spacer"></span>
+    <button class="mini" id="btnCopyWf">复制 API JSON</button>
+    <button class="mini" id="btnDownWf">下载 .json</button>
+  </div>
+  <div class="wfsplit">
+    <div class="wfcanvas" id="wfCanvas"></div>
+    <div class="wfdetail" id="wfDetail" style="padding:16px 20px">
+      <p class="dim">点左边任意一个节点，这里会讲它是干嘛的。</p>
+    </div>
+  </div>
+  <p class="hint" id="wfScrollTip" hidden style="padding:0 24px">
+    从左到右是执行顺序，共 7 个阶段 —— 画布可以左右拖动查看后面的阶段。</p>
+  <div class="pad">
+    <details>
+      <summary>原始 API 格式 JSON（可直接拖进 ComfyUI 或用于排查）</summary>
+      <pre id="wfJson" class="log tall"></pre>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+<input type="file" id="filePicker" hidden>
+
+<!-- 点缩略图放大看：再点一次、点背景、Esc、× 都能收回去 -->
+<div id="lightbox" class="lbx" hidden>
+  <div class="lbxbox">
+    <div class="lbxhead"><b id="lbTitle"></b><button id="lbClose">×</button></div>
+    <div class="lbxbody" id="lbBody"></div>
+    <div class="lbxfoot"><span id="lbMeta" class="sm dim num"></span>
+      <span class="spacer"></span>
+      <button class="link mute" id="lbClose2">关闭</button></div>
+  </div>
+</div>
+
+<!-- 项目下拉 -->
+<div id="projPop" class="pop" hidden>
+  <div class="search"><input id="projSearch" placeholder="搜项目名" spellcheck="false"></div>
+  <div class="list" id="projList"></div>
+  <div class="foot">
+    <button class="link" id="btnNewProj">＋ 新建项目</button>
+    <button class="link" id="btnRenameProj">重命名</button>
+    <button class="link mute" id="btnDelProj">删除</button>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="mbox" id="mbox">
+    <div class="mhead"><b id="mtitle"></b><button id="mclose">×</button></div>
+    <div id="mbody" class="mbody"></div>
+    <div id="mfoot" class="mfoot"></div>
+  </div>
+</div>
+
+<script src="/web/app.js"></script>
+<script src="/web/canvas.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qwen Image 2.1 · 图像工坊</title>
+<!-- SVG 是正本；32px PNG 给不认 SVG 图标的浏览器（标了 sizes，Chrome 不会拿它顶替 SVG），180px 给 iOS 主屏 -->
+<link rel="icon" href="/web/favicon-32.png" sizes="32x32">
+<link rel="icon" href="/web/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/web/apple-touch-icon.png">
+<script>
+/* 先于样式表：没手动选过就跟随系统，避免先闪一帧亮色。
+   嵌在 DeepSeek Harness 插件里（?embed=dsh）时换官方皮肤（web/dsh.css），深浅色听 Harness 的、不读本地记忆 */
+(function () {
+  var t = null;
+  var q = new URLSearchParams(location.search);
+  if (q.get('embed') === 'dsh') {
+    document.documentElement.dataset.embed = 'dsh';
+    t = q.get('theme') === 'dark' ? 'dark' : 'light';
+  } else {
+    try { t = localStorage.getItem('qiw-theme'); } catch (e) { }
+    // 单独打开时非阻塞加载品牌衬线 + 等宽数字；嵌在 Harness 里走系统字体，不连外网
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap';
+    l.media = 'print';
+    l.onload = function () { l.media = 'all'; };
+    document.head.appendChild(l);
+  }
+  if (t !== 'light' && t !== 'dark')
+    t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="/web/dsh.css">
+</head>
+<body>
+
+<!-- 图标库：页面里所有描边图标都从这里 <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-reuse" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.5-9.1-9.1C1.7 7.8 4 4.6 7.3 4.6c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.3 0 5.6 3.2 4.4 6.6-1.7 4.6-9.1 9.1-9.1 9.1z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 4v7a3 3 0 0 1-3 3H5M9 10l-4 4 4 4"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.4 2.5 12 2.5 12S6 19 12 19c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 16h10l-3 3M17 8H7l3-3"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M13 7l4 4M18 2v3M22 6h-3M20.5 3.5l-2 2M9 3v2M8 4h2M20 13v2M19 14h2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <span class="wordmark">Qwen Image</span><span class="ver">2.1</span><span class="sep"></span><span class="name">图像工坊</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="queue" id="queuePill" hidden>
+    <span class="dot"></span><span id="queueText">生成中</span>
+    <span class="qbar"><i id="queueBar"></i></span><span class="more" id="queueMore"></span>
+  </div>
+  <button class="status" id="btnEnv" title="ComfyUI 与模型状态；点开切换模型">
+    <span class="led" id="envLed"></span><span id="envText">连接中…</span>
+  </button>
+  <button class="iconbtn" id="btnTheme" aria-label="切换亮 / 暗">
+    <svg class="on-dark"><use href="#i-sun"/></svg><svg class="on-light"><use href="#i-moon"/></svg>
+  </button>
+</header>
+
+<!-- ======= 画廊：进行中的任务和成品在同一个格子里 ======= -->
+<main class="work">
+  <div class="galh">
+    <h1>成品 <span class="mono" id="galCount"></span></h1>
+    <div class="tabs" id="galTabs" role="group" aria-label="筛选">
+      <button data-f="all" class="on" aria-pressed="true">全部</button>
+      <button data-f="fav" aria-pressed="false">收藏</button>
+      <button data-f="private" aria-pressed="false" title="打了毛玻璃码、不方便公开展示的">隐私</button>
+      <button data-f="t2i" aria-pressed="false">文生图</button>
+      <button data-f="edit" aria-pressed="false">编辑</button>
+      <button data-f="alpha" aria-pressed="false" title="PNG 含透明像素（alpha 通道）的成品">透明底</button>
+    </div>
+    <!-- 只在「隐私」分组里出现：临时揭开本页所有隐私图，切到别的分组 / 离开页面就自动重新打码 -->
+    <button type="button" class="peekbtn" id="galPeek" hidden aria-pressed="false" title="临时揭开这一页的隐私图；切到别的分组或离开页面会自动重新打码">
+      <svg><use href="#i-eye"/></svg><span>临时查看</span>
+    </button>
+    <div class="spacer"></div>
+    <label class="search">
+      <svg><use href="#i-search"/></svg>
+      <input type="search" id="galSearch" placeholder="搜提示词、种子…" aria-label="搜索成品" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+  </div>
+  <div class="gallery" id="gallery"></div>
+  <!-- 滚到它就要下一页 -->
+  <div class="more" id="galMore" hidden></div>
+  <div class="empty" id="galEmpty">还没有成品。在下面写一句提示词，点「生成」。</div>
+</main>
+
+<!-- ======= 撰写坞：参考图 + 提示词 + 预设 + 参数 + 生成 ======= -->
+<div class="dockwrap">
+<div class="dock" id="dock">
+  <!-- 空着的时候缩成一行，点一下展开 -->
+  <button type="button" class="bar" id="dockBar" hidden>
+    <span class="blab">提示词</span><span class="bsep"></span>
+    <span class="bph">描述你要的画面，或拖入 / 粘贴一张参考图…</span>
+    <span class="bsum" id="barSum"></span>
+    <span class="bgo"><svg><use href="#i-sparkle"/></svg>开始</span>
+  </button>
+  <!-- 模式不用选：参考图槽空着就是文生图，放了图就是编辑 -->
+  <div class="mode" id="modeStrip">
+    <span class="dot"></span><b id="modeText">文生图</b><span class="hint" id="modeHint">放入参考图即进入编辑，无需切换</span>
+    <div class="spacer"></div>
+    <button type="button" class="tallbtn" id="btnTall" hidden aria-expanded="false">
+      <span id="btnTallText">展开</span><svg><use href="#i-chev"/></svg>
+    </button>
+  </div>
+
+  <div class="prow">
+    <div class="refs" id="refs"></div>
+    <button class="addref" id="drop" title="添加参考图：点击选择、拖进来，或 ⌘V 粘贴">
+      <svg><use href="#i-plus"/></svg><span>参考图</span>
+    </button>
+    <input type="file" id="fileIn" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    <!-- contenteditable：参考图以胶囊形式嵌在文字里（输入 @ 选择），提交时序列化成 <imageN> -->
+    <div id="prompt" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="提示词"
+         data-placeholder="描述你要的画面；图片拖进来或 ⌘V 粘贴就是参考图，输入 @ 引用它，例如：把 @图2 的衬衫穿到 @图1 的人身上"></div>
+  </div>
+  <div class="atpick" id="atPick" hidden></div>
+
+  <div class="presets">
+    <span class="plab"><svg><use href="#i-sparkle"/></svg>预设</span>
+    <div class="chips" id="presets"></div>
+  </div>
+
+  <div class="params">
+    <div class="pchips">
+    <button class="pchip" id="chipSize" data-pop="popSize" aria-haspopup="dialog" aria-expanded="false"></button>
+    <button class="pchip only-edit" id="chipRes" data-pop="popSize" aria-haspopup="dialog" aria-expanded="false">参考图<b id="chipResV">原图</b></button>
+    <button class="pchip" id="chipSample" data-pop="popSample" aria-haspopup="dialog" aria-expanded="false"><b id="chipSteps">25</b>步<i>·</i>CFG<b id="chipCfg">1</b><i>·</i><span id="chipSampler">euler</span></button>
+    <button class="pchip" id="chipSeed" data-pop="popSeed" aria-haspopup="dialog" aria-expanded="false"><svg><use href="#i-dice"/></svg>种子<span id="chipSeedV">随机</span></button>
+    <button class="pchip" id="chipCount" data-pop="popCount" aria-haspopup="dialog" aria-expanded="false"><b id="chipCountV">×1</b>张</button>
+    </div>
+    <div class="spacer"></div>
+    <!-- 连了 DeepSeek Harness 的模型才出现：按 Qwen 2.1 的写法改写提示词，可撤销 -->
+    <button type="button" class="aibtn" id="btnEnhance" hidden title="用 DeepSeek 按 Qwen 2.1 的写法改写提示词（保留参考图引用和引号里的文字，可撤销）">
+      <svg><use href="#i-wand"/></svg><span>AI 润色</span>
+    </button>
+    <button class="clear" id="btnClear" hidden title="清掉参考图和提示词，重新开始（可撤销）">清空</button>
+    <span class="kbd" title="⌘ / Ctrl + Enter"><span>⌘</span><svg><use href="#i-enter"/></svg></span>
+    <button class="gen" id="btnGen"><svg><use href="#i-sparkle"/></svg><span id="btnGenText">生成</span></button>
+  </div>
+
+  <!-- 参数弹层：都挂在坞上方，点胶囊开合 -->
+  <div class="popover" id="popSize" hidden role="dialog" aria-label="尺寸与比例">
+    <div class="poph"><b>尺寸与比例</b><span class="hint">输出 <span class="mono" id="sizeText"></span></span></div>
+    <div class="only-edit" id="refEncSec">
+      <div class="sub">参考图输入质量 <small>喂给视觉塔的预算，默认「原图」保留全部细节</small></div>
+      <div class="opts" id="resList"></div>
+    </div>
+    <div id="sizePick">
+      <div class="sub">输出比例</div>
+      <div class="aspects" id="aspects"></div>
+
+      <!-- 档位列表（标准比例或原图比例时展示） -->
+      <div id="tierSec">
+        <div class="sub" id="tierSub">清晰度 <small>K = 像素总量相当于 K×1024 见方：1K ≈ 1 MP，2K = 4 MP</small></div>
+        <div class="opts" id="kList"></div>
+      </div>
+
+      <!-- 自定义尺寸面板（选【自定义】比例时展示） -->
+      <div id="customSec" hidden>
+        <div class="sub">自定义宽高 <small>建议 256~4096，自动对齐到 32 倍数</small></div>
+        <div class="cust-row">
+          <div class="cust-box">
+            <span class="cust-lbl">宽</span>
+            <input type="number" id="custW" min="256" max="4096" step="32" placeholder="宽">
+            <span class="cust-unit">px</span>
+          </div>
+          <button type="button" class="cust-btn on" id="btnCustLock" title="锁定宽高比（修改宽或高时自动联动）" aria-pressed="true">
+            <svg class="ico-lock"><use href="#i-lock"/></svg>
+            <svg class="ico-unlock"><use href="#i-unlock"/></svg>
+          </button>
+          <div class="cust-box">
+            <span class="cust-lbl">高</span>
+            <input type="number" id="custH" min="256" max="4096" step="32" placeholder="高">
+            <span class="cust-unit">px</span>
+          </div>
+          <button type="button" class="cust-btn" id="btnCustSwap" title="交换宽与高">
+            <svg><use href="#i-swap"/></svg>
+          </button>
+        </div>
+        <div class="cust-meta" id="custMeta"></div>
+        <div class="cust-quick" id="custQuick"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="popover" id="popSample" hidden role="dialog" aria-label="采样">
+    <div class="poph"><b>采样</b><span class="hint">官方管线 40–50 步；画面糊就加步数</span></div>
+    <label class="row"><span>步数 <b class="mono" id="stepsV">25</b></span>
+      <input type="range" id="steps" min="4" max="50" step="1" value="25"></label>
+    <label class="row"><span>CFG <b class="mono" id="cfgV">1.0</b></span>
+      <input type="range" id="cfg" min="1" max="8" step="0.5" value="1"></label>
+    <label class="row"><span>采样器</span><select id="sampler"></select></label>
+    <label class="row"><span>调度器</span><select id="scheduler"></select></label>
+    <div class="sub">负向提示词 <small>cfg = 1 时不起作用</small></div>
+    <textarea id="negative" rows="2" placeholder="不想出现的内容"></textarea>
+  </div>
+
+  <div class="popover" id="popSeed" hidden role="dialog" aria-label="种子">
+    <div class="poph"><b>种子</b><span class="hint">留空 = 每次随机；多张时顺延</span></div>
+    <div class="seedbox">
+      <input type="text" id="seed" inputmode="numeric" placeholder="随机" aria-label="种子">
+      <button type="button" id="btnSeedRand"><svg><use href="#i-dice"/></svg>随机</button>
+    </div>
+  </div>
+
+  <div class="popover" id="popCount" hidden role="dialog" aria-label="张数">
+    <div class="poph"><b>张数</b><span class="hint">连出几张，种子顺延</span></div>
+    <div class="seg" id="countSeg">
+      <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button>
+      <button type="button" data-n="4">4</button><button type="button" data-n="8">8</button>
+    </div>
+    <input type="hidden" id="count" value="1">
+  </div>
+</div>
+</div>
+
+<!-- 详情弹窗：左大图，右详情；作品和参考图共用 -->
+<div class="lb" id="lb" hidden>
+  <div class="detail" role="dialog" aria-label="图片详情">
+    <div class="dimg" id="lbImg"></div>
+    <aside class="dside">
+      <div class="dhead">
+        <div><h3 id="dTitle">图片详情</h3><div class="dsub" id="dSub"></div></div>
+        <button class="dclose" id="lbClose" aria-label="关闭（Esc）"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <div class="dbody">
+        <div class="dsec" id="dPromptSec">
+          <div class="dlab"><svg><use href="#i-sparkle"/></svg>提示词
+            <button type="button" class="duse" id="dUsePrompt" title="清空输入框，换成这条提示词（不带参考图）">用作提示词</button></div>
+          <div class="dprompt" id="dPrompt"></div>
+        </div>
+        <div class="dsec" id="dRefsSec">
+          <div class="dlab"><svg><use href="#i-image"/></svg>参考图 <small class="hint">点缩略图切换左侧大图</small></div>
+          <div class="dthumbs" id="dThumbs"></div>
+        </div>
+        <div class="dcards" id="dCards"></div>
+      </div>
+      <div class="dacts">
+        <div class="drow">
+          <button id="dCopy" title="复制提示词" aria-label="复制提示词"><svg><use href="#i-copy"/></svg></button>
+          <button id="dFav" title="收藏（F）" aria-label="收藏" aria-pressed="false"><svg><use href="#i-heart"/></svg></button>
+          <button id="dPriv" title="隐私打码（P）" aria-label="隐私" aria-pressed="false"><svg><use href="#i-eyeoff"/></svg></button>
+          <button id="dRef" title="用作参考图" aria-label="用作参考图"><svg><use href="#i-image"/></svg></button>
+          <button id="dReuse" title="复用参数" aria-label="复用参数"><svg><use href="#i-reuse"/></svg></button>
+          <button id="dCompare" title="对比原图（滑块）" aria-label="对比原图"><svg><use href="#i-compare"/></svg></button>
+          <button id="dDel" class="danger" title="删除" aria-label="删除"><svg><use href="#i-trash"/></svg></button>
+        </div>
+        <a id="dDl" class="dprimary" download><svg><use href="#i-download"/></svg><span id="dDlText">下载 PNG</span></a>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 环境 -->
+<div class="overlay" id="envPop" hidden>
+  <div class="popbox" role="dialog" aria-label="环境">
+    <div class="poph"><b>环境</b><button id="envClose" aria-label="关闭"><svg><use href="#i-x"/></svg></button></div>
+    <div id="envBody">加载中…</div>
+  </div>
+</div>
+
+<!-- 二次确认 -->
+<div class="overlay confirm" id="confirm" hidden>
+  <div class="cfbox" role="alertdialog">
+    <div class="cft" id="cfTitle">确认删除？</div>
+    <div class="cfm" id="cfMsg"></div>
+    <div class="cfrow"><button id="cfCancel">取消</button><button id="cfOk" class="danger">删除</button></div>
+  </div>
+</div>
+
+<!-- 拖着文件进来时铺一层，告诉人松手就行 -->
+<div class="dropveil" id="dropVeil" hidden><div class="dvbox"><svg><use href="#i-image"/></svg><b id="dropText">松开，加为参考图</b></div></div>
+
+<div class="toasts" id="toasts"></div>
+<script src="/web/app.js"></script>
+</body>
+</html>

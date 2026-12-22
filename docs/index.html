@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Colab AI Studio · 11合1云端AI创作工作站（在线交互演示）</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23F2C779'/%3E%3Cstop offset='1' stop-color='%23CD8C32'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14.6' fill='url(%23a)'/%3E%3Cpath d='M10 17A6 6 0 0 1 22 17Z' fill='%23221B12'/%3E%3Cpath d='M6.4 18.6H25.6' stroke='%23221B12' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #121110;
+      --bg2: #181715;
+      --sf: #1E1D1B;
+      --sf2: #262421;
+      --sf3: #2E2C28;
+      --ln: #2F2D29;
+      --ln2: #423F39;
+      --tx: #F2EFE9;
+      --tx2: #ABA59C;
+      --mu: #7F7A72;
+      --acc: #E2A441;
+      --acc2: #F3CB83;
+      --on-acc: #1B1306;
+      --acc-bg: rgba(226, 164, 65, 0.14);
+      --acc-bd: rgba(226, 164, 65, 0.44);
+      --ok: #62C88E;
+      --ok-bg: rgba(98, 200, 142, 0.13);
+      --err: #E06458;
+      --blue: #76A9FA;
+      --radius: 12px;
+      --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--tx); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; color-scheme: dark; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    .mono { font-family: var(--mono); }
+
+    /* Top Portal Header */
+    .topbar {
+      background: #171614;
+      border-bottom: 1px solid var(--ln);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding-right: 12px;
+      border-right: 1px solid var(--ln);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; display: flex; align-items: center; gap: 6px; }
+    .demo-tag {
+      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+      background: var(--acc-bg); border: 1px solid var(--acc-bd); color: var(--acc2); letter-spacing: 0.5px;
+    }
+    .brand-sub { font-size: 10px; color: var(--mu); margin-top: 1px; }
+
+    .nav-tabs {
+      display: flex; align-items: center; gap: 4px; flex: 1;
+      overflow-x: auto; scrollbar-width: none; padding: 4px 0;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+      color: var(--tx2); white-space: nowrap; border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .nav-tab:hover { background: var(--sf2); color: var(--tx); }
+    .nav-tab.active {
+      background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc2); font-weight: 700;
+    }
+    .nav-tab .led { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); opacity: 0.65; }
+    .nav-tab.active .led { background: var(--acc); opacity: 1; box-shadow: 0 0 8px rgba(226, 164, 65, 0.8); }
+
+    .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .gh-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      background: linear-gradient(135deg, #F0C26E 0%, #DF9D38 100%); color: var(--on-acc);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gh-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    /* Hardware Status Bar */
+    .hwbar {
+      height: 42px;
+      background: #131211;
+      border-bottom: 1px solid #262421;
+      padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 12px; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+    }
+    .hwbar::-webkit-scrollbar { display: none; }
+    .hw-left, .hw-right { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+    .hw-metric { display: inline-flex; align-items: center; gap: 7px; color: var(--tx2); }
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(98, 200, 142, 0.8); }
+    .prog { width: 80px; height: 6px; border-radius: 99px; background: #262421; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 0.45s cubic-bezier(.22,1,.36,1); }
+    .chip-btn {
+      padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+      background: var(--sf); border: 1px solid var(--ln2); color: var(--tx2);
+      transition: all 0.15s ease;
+    }
+    .chip-btn:hover { border-color: var(--acc-bd); color: var(--tx); }
+    .chip-btn.on { background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc2); }
+
+    /* Main App Viewport */
+    .main { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+    .view { display: none; width: 100%; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+
+    /* Common Layout Primitives */
+    .sidebar {
+      width: 348px; flex-shrink: 0; background: #181715; border-right: 1px solid var(--ln);
+      padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    }
+    .content {
+      flex: 1; min-width: 0; padding: 20px 24px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sec-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .sec-sub { font-size: 12px; color: var(--tx2); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--sf2); border: 1px solid var(--ln2); color: var(--tx2);
+    }
+    .pill.acc { background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc2); }
+    .pill.ok { background: var(--ok-bg); border-color: rgba(98,200,142,0.38); color: var(--ok); }
+
+    .lbl { font-size: 11.5px; color: var(--tx2); font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .inp, .ta, .sel {
+      width: 100%; background: #121110; border: 1px solid var(--ln2); border-radius: 9px;
+      padding: 9px 11px; font-size: 13px; color: var(--tx); outline: none; transition: border-color 0.15s;
+    }
+    .inp:focus, .ta:focus, .sel:focus { border-color: var(--acc); }
+    .ta { resize: vertical; min-height: 92px; line-height: 1.55; }
+    .btn-primary {
+      width: 100%; height: 42px; border-radius: 10px; font-size: 13.5px; font-weight: 800;
+      background: linear-gradient(135deg, #F0C26E 0%, #DF9D38 100%); color: var(--on-acc);
+      box-shadow: 0 8px 22px rgba(226, 164, 65, 0.22); transition: all 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; transform: none; }
+    .btn-sec {
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: var(--sf2); border: 1px solid var(--ln2); color: var(--tx);
+      transition: all 0.15s;
+    }
+    .btn-sec:hover { border-color: var(--acc-bd); color: var(--acc2); }
+
+    .ratio-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .ratio-btn {
+      padding: 7px 0; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      background: #131211; border: 1px solid var(--ln); color: var(--tx2);
+    }
+    .ratio-btn.active { background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc2); }
+
+    .ref-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ref-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+      background: var(--acc-bg); border: 1px solid var(--acc-bd); color: var(--acc2);
+    }
+    .ref-chip img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+
+    /* Image Gallery Grid */
+    .img-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 14px;
+    }
+    .media-card {
+      background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .media-card:hover { transform: translateY(-2px); border-color: var(--acc-bd); }
+    .media-thumb {
+      position: relative; width: 100%; aspect-ratio: 16/10; background: #0C0B0A; overflow: hidden; cursor: pointer;
+    }
+    .media-thumb.tall { aspect-ratio: 4/4.3; }
+    .media-thumb img, .media-thumb video {
+      width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block;
+    }
+    .thumb-badge {
+      position: absolute; top: 8px; left: 8px; padding: 2px 7px; border-radius: 5px;
+      font-size: 10.5px; font-weight: 700; background: rgba(18,17,16,0.82);
+      border: 1px solid rgba(255,255,255,0.12); color: var(--acc2); backdrop-filter: blur(6px);
+    }
+    .thumb-time {
+      position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 5px;
+      font-size: 10.5px; background: rgba(18,17,16,0.8); color: #DDD8CE;
+    }
+    .media-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .media-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .media-prompt {
+      font-size: 11.5px; color: var(--tx2); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .media-foot { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .mini-act {
+      flex: 1; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      background: var(--sf2); border: 1px solid var(--ln); color: var(--tx2); text-align: center;
+    }
+    .mini-act:hover { border-color: var(--acc-bd); color: var(--acc2); }
+
+    /* Video Gallery */
+    .vid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+    .vid-player-box { position: relative; width: 100%; aspect-ratio: 16/9; background: #090808; overflow: hidden; }
+    .vid-player-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Freeform Spatial Canvas (Infinite Multi-Asset to Video Board) */
+    .canvas-layout { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0E0D0C; }
+    .canvas-hud-top {
+      position: absolute; top: 14px; left: 16px; right: 16px; z-index: 25;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      pointer-events: none; flex-wrap: wrap;
+    }
+    .canvas-hud-top > * { pointer-events: auto; }
+    .hud-glass {
+      background: rgba(24, 23, 21, 0.88); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 11px;
+      padding: 8px 14px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    }
+    .canvas-viewport {
+      position: relative; width: 100%; height: 100%; overflow: auto;
+      background-color: #0F0E0D;
+      background-image:
+        radial-gradient(900px 480px at 54% 48%, rgba(226, 164, 65, 0.08), transparent 65%),
+        radial-gradient(rgba(226, 164, 65, 0.2) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+      cursor: grab;
+    }
+    .canvas-viewport:active { cursor: grabbing; }
+    .canvas-world {
+      position: relative; width: 1560px; height: 840px;
+      transform-origin: 0 0; transition: transform 0.16s ease-out;
+    }
+    .svg-wires {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible;
+    }
+    @keyframes wireFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    .wire-path { fill: none; stroke-width: 2.2; stroke-linecap: round; opacity: 0.72; transition: opacity 0.2s, stroke-width 0.2s; }
+    .wire-path.active { stroke-dasharray: 8 6; animation: wireFlow 1.2s linear infinite; opacity: 0.96; stroke-width: 2.6; }
+    .wire-path.muted { opacity: 0.16; stroke-dasharray: 4 6; }
+
+    .f-node {
+      position: absolute; z-index: 3; background: #1B1A18;
+      border: 1.5px solid #35322D; border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.56);
+      user-select: none; cursor: grab; transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .f-node:active { cursor: grabbing; z-index: 15; }
+    .f-node:hover { border-color: var(--acc-bd); }
+    .f-node.linked { border-color: rgba(226, 164, 65, 0.55); }
+    .f-node.selected { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(226,164,65,0.28), 0 18px 42px rgba(0,0,0,0.72); z-index: 12; }
+    .f-node.engine {
+      border: 1.8px solid rgba(226, 164, 65, 0.85);
+      background: linear-gradient(175deg, rgba(226, 164, 65, 0.14) 0%, #1C1A16 42%);
+      box-shadow: 0 0 42px rgba(226, 164, 65, 0.18), 0 20px 50px rgba(0, 0, 0, 0.75);
+      z-index: 6;
+    }
+    .f-node.video-out {
+      border-color: rgba(98, 200, 142, 0.58);
+      background: linear-gradient(180deg, rgba(98, 200, 142, 0.08) 0%, #1B1A18 35%);
+    }
+    .f-head {
+      padding: 6px 10px; background: rgba(35, 33, 30, 0.92); border-bottom: 1px solid #2E2C28;
+      border-radius: 10px 10px 0 0; font-size: 11px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .f-media { width: 100%; display: block; object-fit: cover; object-position: center 20%; background: #0A0908; }
+    .f-foot { padding: 7px 10px; font-size: 11px; color: var(--tx2); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .port-dot {
+      position: absolute; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--acc); border: 2px solid #151413; top: 50%; transform: translateY(-50%);
+      box-shadow: 0 0 8px rgba(226, 164, 65, 0.8);
+    }
+    .port-dot.out { right: -6px; }
+    .port-dot.in { left: -6px; background: var(--ok); box-shadow: 0 0 8px rgba(98, 200, 142, 0.8); }
+    .canvas-hud-bottom {
+      position: absolute; bottom: 14px; left: 16px; right: 16px; z-index: 25;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .canvas-hud-bottom > * { pointer-events: auto; }
+    .engine-prog {
+      width: 100%; height: 6px; border-radius: 99px; background: #262421; overflow: hidden; margin-top: 8px;
+    }
+    .engine-prog-fill {
+      height: 100%; width: 100%; background: linear-gradient(90deg, #E2A441, #62C88E);
+      transition: width 0.25s ease;
+    }
+
+    /* LLM Chat */
+    .chat-list { display: flex; flex-direction: column; gap: 8px; }
+    .chat-item {
+      padding: 10px 12px; border-radius: 9px; background: var(--sf); border: 1px solid var(--ln);
+      font-size: 12.5px; text-align: left; color: var(--tx2); line-height: 1.4;
+    }
+    .chat-item.active { background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc2); font-weight: 600; }
+    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+    .msg { max-width: 82%; padding: 13px 16px; border-radius: 12px; font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #26231F; border: 1px solid #3B362E; }
+    .msg.ai { align-self: flex-start; background: #1B1A18; border: 1px solid var(--ln); }
+    .msg-meta { font-size: 11px; color: var(--acc2); margin-bottom: 6px; font-weight: 600; }
+    .chat-composer { display: flex; gap: 10px; padding-top: 10px; border-top: 1px solid var(--ln); }
+
+    /* Cards Grid for TTS / Audio / Post / LoRA / Render / Drive */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.highlight { border-color: var(--acc-bd); background: linear-gradient(180deg, rgba(226,164,65,0.08), var(--sf) 45%); }
+
+    /* Before/After Slider for Post-Pro */
+    .ba-wrap {
+      position: relative; width: 100%; aspect-ratio: 16/9;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--ln2);
+      user-select: none; background: #0B0A09;
+    }
+    .ba-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ba-before-img { clip-path: inset(0 50% 0 0); }
+    .ba-divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--acc); pointer-events: none;
+    }
+    .ba-handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 38px; height: 38px; border-radius: 50%; background: var(--acc); color: var(--on-acc);
+      font-weight: 900; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.6); pointer-events: none;
+    }
+    .ba-lbl {
+      position: absolute; top: 12px; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+      background: rgba(15,14,13,0.82); border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* ASR Segments */
+    .asr-seg {
+      display: flex; gap: 14px; padding: 12px 14px; border-radius: 10px;
+      background: var(--sf); border: 1px solid var(--ln); align-items: baseline;
+    }
+    .asr-seg:hover { border-color: var(--acc-bd); }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(10, 9, 8, 0.8); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 90; padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto;
+      background: #1A1917; border: 1px solid var(--ln2); border-radius: 16px;
+      padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.8);
+    }
+    .toast-stack {
+      position: fixed; right: 18px; bottom: 18px; z-index: 100;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast-item {
+      background: #201E1B; border: 1px solid rgba(98,200,142,0.45); border-radius: 10px;
+      padding: 10px 14px; font-size: 12.5px; color: #EAF6EF;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6); display: flex; align-items: center; gap: 9px;
+      animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .code-pre {
+      background: #11100F; border: 1px solid var(--ln); border-radius: 10px;
+      padding: 13px 15px; font-size: 12px; line-height: 1.65; color: #D8D2C8;
+      overflow-x: auto; white-space: pre;
+    }
+
+    @media (max-width: 960px) {
+      .view.active { flex-direction: column; overflow-y: auto; }
+      .sidebar, .canvas-inspector { width: 100%; border-right: none; border-bottom: 1px solid var(--ln); }
+      .canvas-layout { flex-direction: column; height: auto; }
+      .canvas-board { grid-template-columns: 1fr; min-width: 0; }
+      .shot-row { grid-template-columns: 1fr; }
+      .svg-wires { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Portal Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+        <defs><linearGradient id="brandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F2C779"/><stop offset="100%" stop-color="#CD8C32"/></linearGradient></defs>
+        <circle cx="16" cy="16" r="14.5" fill="url(#brandG)"/>
+        <path d="M10 17A6 6 0 0 1 22 17Z" fill="#1C160E"/>
+        <path d="M6.4 19H25.6" stroke="#1C160E" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">Colab AI Studio <span class="demo-tag mono">LIVE DEMO</span></div>
+        <div class="brand-sub mono">11-IN-1 CLOUD WORKSTATION</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-tab="image"><span class="led"></span>图像 2.1</button>
+      <button class="nav-tab" data-tab="video"><span class="led"></span>视频 H3</button>
+      <button class="nav-tab" data-tab="canvas"><span class="led"></span>自由画布</button>
+      <button class="nav-tab" data-tab="tela"><span class="led"></span>Tela 极速</button>
+      <button class="nav-tab" data-tab="llm"><span class="led"></span>Qwen4 LLM</button>
+      <button class="nav-tab" data-tab="tts"><span class="led"></span>TTS 克隆</button>
+      <button class="nav-tab" data-tab="asr"><span class="led"></span>ASR 转录</button>
+      <button class="nav-tab" data-tab="audio"><span class="led"></span>音乐音效</button>
+      <button class="nav-tab" data-tab="post"><span class="led"></span>视频后期</button>
+      <button class="nav-tab" data-tab="lora"><span class="led"></span>LoRA 炼丹</button>
+      <button class="nav-tab" data-tab="render"><span class="led"></span>3D 渲染</button>
+      <button class="nav-tab" data-tab="drive"><span class="led"></span>Drive 云盘</button>
+    </nav>
+
+    <div class="top-right">
+      <a class="gh-btn" href="https://github.com/bailutingyu/colab-ai-studio" target="_blank" rel="noopener">一键部署同款 →</a>
+    </div>
+  </header>
+
+  <!-- Live Hardware & VRAM Manager Bar -->
+  <div class="hwbar mono">
+    <div class="hw-left">
+      <div class="hw-metric"><span class="dot-ok"></span><strong style="color:var(--tx)">RTX PRO 6000 (96GB)</strong></div>
+      <div class="hw-metric">
+        <span>VRAM</span>
+        <div class="prog"><div class="prog-fill" id="vramBar" style="width:34%;background:linear-gradient(90deg,#E2A441,#F3CB83)"></div></div>
+        <span id="vramText" style="color:var(--acc2)">32.4 / 96.0 GB</span>
+      </div>
+      <div class="hw-metric">
+        <span>RAM</span>
+        <div class="prog"><div class="prog-fill" style="width:18%;background:var(--ok)"></div></div>
+        <span>29.4 / 168 GB</span>
+      </div>
+      <div class="hw-metric">
+        <span>CCU</span>
+        <span style="color:var(--ok);font-weight:700">842.6</span>
+        <span style="color:var(--mu)">(-12.35/h)</span>
+      </div>
+    </div>
+    <div class="hw-right">
+      <button class="chip-btn on" id="btnAutoFree">切页自动清显存：开</button>
+      <button class="chip-btn" id="btnManualFree">一键清显存</button>
+      <button class="chip-btn" id="btnAutoStop">空闲 30m 自动停机</button>
+      <button class="chip-btn" id="btnAiProto">AI 协议 /llms.txt</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace Container -->
+  <main class="main">
+    <!-- 1. IMAGE: Qwen Image 2.1 -->
+    <section class="view active" id="view-image">
+      <aside class="sidebar">
+        <div class="sec-head">
+          <div class="sec-title">图像创作 · Qwen Image 2.1</div>
+          <span class="pill acc mono">满血 BF16</span>
+        </div>
+
+        <div>
+          <div class="lbl"><span>提示词（支持 @image 参考）</span><span style="color:var(--acc2)">文生图 / 10图编辑</span></div>
+          <textarea class="ta" id="imgPrompt">保持 @image1 江南红伞少女 五官与发辫一致，换穿米白针织开衫站在临水雕花木窗边，手执红油纸伞微笑回望，窗外烟雨江南粉墙黛瓦，柔光电影色调。</textarea>
+        </div>
+
+        <div>
+          <div class="lbl"><span>当前引用参考图</span><span class="mono" style="color:var(--mu)">点击切换</span></div>
+          <div class="ref-strip" id="imgRefStrip"></div>
+        </div>
+
+        <div>
+          <div class="lbl"><span>画幅比例</span><span class="mono" id="imgResLabel">2048 × 1152 (2K)</span></div>
+          <div class="ratio-grid mono" id="imgRatios">
+            <button class="ratio-btn" data-ratio="1:1" data-res="1024 × 1024 (1K)">1:1</button>
+            <button class="ratio-btn active" data-ratio="16:9" data-res="2048 × 1152 (2K)">16:9</button>
+            <button class="ratio-btn" data-ratio="9:16" data-res="1152 × 2048 (2K)">9:16</button>
+            <button class="ratio-btn" data-ratio="21:9" data-res="2560 × 1088 (2K)">21:9</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div class="lbl"><span>权重精度</span></div>
+            <select class="sel mono" id="imgPrecision">
+              <option>BF16 (30.2 GB · 默认)</option>
+              <option>INT8 ConvRot (16.1 GB)</option>
+            </select>
+          </div>
+          <div>
+            <div class="lbl"><span>步数 / CFG</span></div>
+            <select class="sel mono">
+              <option>28 steps · CFG 3.5</option>
+              <option>20 steps · 快速预览</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnGenImg">开始生成（模拟 2K 出图）</button>
+        <div class="sec-sub" style="line-height:1.6">
+          提示：点击右侧任意真实样例卡片可放大查看参数，或点击「送去图生视频」体验跨模块零下载直传。
+        </div>
+      </aside>
+
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">真实生成作品画廊 <span class="pill mono" id="imgCountBadge">9 张样例</span></div>
+            <div class="sec-sub">全部样图均由本工作站（Qwen Image 2.1 BF16 + 96GB RTX PRO 6000 / 4090）实测生成</div>
+          </div>
+          <div class="pill ok mono"><span class="dot-ok"></span>ComfyUI :8188 IDLE</div>
+        </div>
+        <div class="img-grid" id="imgGallery"></div>
+      </div>
+    </section>
+
+    <!-- 2. VIDEO: MiniMax H3 -->
+    <section class="view" id="view-video">
+      <aside class="sidebar">
+        <div class="sec-head">
+          <div class="sec-title">视频创作 · MiniMax H3</div>
+          <span class="pill acc mono">Pika 6步</span>
+        </div>
+
+        <div>
+          <div class="lbl"><span>生成模式</span></div>
+          <div class="ratio-grid" id="vidModes" style="grid-template-columns:repeat(2,1fr)">
+            <button class="ratio-btn active" data-mode="I2VA">I2VA 图生音视频</button>
+            <button class="ratio-btn" data-mode="Ref2VA">Ref2VA 角色参考</button>
+            <button class="ratio-btn" data-mode="T2VA">T2VA 文生音视频</button>
+            <button class="ratio-btn" data-mode="FL2VA">FL2VA 首尾帧衔接</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl"><span>首帧 / 参考图输入</span><span style="color:var(--ok)">支持图像工坊直传</span></div>
+          <div style="display:flex;gap:10px;align-items:center;background:#131211;border:1px solid var(--ln);border-radius:10px;padding:8px">
+            <img id="vidFirstFrame" src="demo-media/img_02_jiangnan_window.jpg" alt="首帧图" style="width:74px;height:52px;border-radius:7px;object-fit:cover" />
+            <div style="min-width:0">
+              <div id="vidFirstTitle" style="font-size:12.5px;font-weight:700">江南窗畔 · 一伞入梦</div>
+              <div class="mono" style="font-size:11px;color:var(--mu);margin-top:3px">16:9 · 24fps · 6.0s</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="lbl"><span>运镜与声景提示词</span></div>
+          <textarea class="ta" id="vidPrompt">从临水雕花木窗边缓缓推近，少女撑开红油纸伞轻轻旋转，柔和的烟雨微风拂起发丝，带轻柔古笛与细雨滴落环境声。</textarea>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div class="lbl"><span>加速 LoRA</span></div>
+            <select class="sel mono">
+              <option>Pika H3 Flex (6步)</option>
+              <option>Ref2V Turbo (8步)</option>
+            </select>
+          </div>
+          <div>
+            <div class="lbl"><span>原生音频</span></div>
+            <select class="sel mono">
+              <option>音视频同步直出</option>
+              <option>静音纯画面</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnGenVid">提交视频生成队列（演示）</button>
+        <button class="btn-sec" onclick="switchTab('canvas')">打开「导演分镜画布」编排多镜头 →</button>
+      </aside>
+
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">实测音视频成品库 <span class="pill acc mono">6 条可播放真视频</span></div>
+            <div class="sec-sub">点击任意视频直接在线播放（含原生音轨）——覆盖文生、图生、Ref2VA 双人锁脸与 Tela 极速直出</div>
+          </div>
+          <span class="pill mono">Shared Weights · 0 重复占盘</span>
+        </div>
+        <div class="vid-grid" id="vidGallery"></div>
+      </div>
+    </section>
+
+    <!-- 3. FREEFORM MULTI-ASSET CANVAS -->
+    <section class="view" id="view-canvas">
+      <div class="canvas-layout">
+        <div class="canvas-hud-top">
+          <div class="hud-glass">
+            <strong style="font-size:13.5px">自由创作画布 · Spatial Video Canvas</strong>
+            <span class="pill acc mono" id="canvasLinkedCount">9 素材已接入</span>
+            <span class="sec-sub">拖动任意卡片重排 · 点击「接入/断开」连线 · 多素材一键合成为视频</span>
+          </div>
+          <div class="hud-glass">
+            <button class="chip-btn on" id="btnPresetAll" onclick="applyCanvasPreset('all')">全素材总览 (12节点)</button>
+            <button class="chip-btn" id="btnPresetJiangnan" onclick="applyCanvasPreset('jiangnan')">江南烟雨 MV 组</button>
+            <button class="chip-btn" id="btnPresetNeon" onclick="applyCanvasPreset('neon')">霓虹契约短剧组</button>
+            <button class="btn-primary" id="btnCanvasSynthesize" style="width:auto;height:30px;padding:0 14px;font-size:12px" onclick="runCanvasSynthesis()">▶ 画布一键出片</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="canvas-world" id="canvasWorld">
+            <svg class="svg-wires" id="canvasWires" viewBox="0 0 1560 840"></svg>
+            <div id="canvasNodesLayer"></div>
+          </div>
+        </div>
+
+        <div class="canvas-hud-bottom">
+          <div class="hud-glass mono" style="font-size:11.5px">
+            <button class="chip-btn" onclick="zoomCanvas(-0.1)">−</button>
+            <span id="zoomLabel" style="min-width:44px;text-align:center">100%</span>
+            <button class="chip-btn" onclick="zoomCanvas(0.1)">＋</button>
+            <button class="chip-btn" onclick="resetCanvasLayout()">重置排版</button>
+            <button class="chip-btn" onclick="addRandomAssetNode()">＋ 拖入新素材</button>
+          </div>
+          <div class="hud-glass" style="font-size:11.5px;color:var(--tx2)">
+            <span class="dot-ok"></span>
+            <span>角色图 + 场景图 + 音轨素材 → <strong style="color:var(--acc2)">MiniMax H3 Ref2VA / Tela</strong> → 实时多镜头视频输出</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TELA -->
+    <section class="view" id="view-tela">
+      <aside class="sidebar">
+        <div class="sec-head">
+          <div class="sec-title">Tela · 极速硬件直出</div>
+          <span class="pill ok mono">v0.5.25</span>
+        </div>
+        <div class="card">
+          <div class="lbl"><span>tela doctor 硬件诊断</span><span style="color:var(--ok)">PASS</span></div>
+          <div class="code-pre mono" style="font-size:11px;padding:10px">gpu     : RTX PRO 6000 (sm_120)
+models  : /content/ComfyUI/models [shared]
+weights : minimax_h3_fl2va_int8 (31.7 GiB)
+          minimax_h3_ref2va_int8 (31.7 GiB)
+media   : ffmpeg 6.1.1 NVENC = OK</div>
+        </div>
+        <div>
+          <div class="lbl"><span>预设模板</span></div>
+          <select class="sel mono">
+            <option>default.txt · 电影质感直出</option>
+            <option>anyflow2-ref2va.txt · 角色参考</option>
+            <option>viggle-remake.txt · 动作迁移</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="toast('Tela INT8 极速直出任务已提交（演示模式，预计 22 秒出片）')">启动 Tela 极速渲染（演示）</button>
+      </aside>
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Tela 高规格 INT8 实测样例</div>
+            <div class="sec-sub">与 ComfyUI 共用权重目录，零重复下载，Blackwell / Ada 架构实测提速显著</div>
+          </div>
+        </div>
+        <div class="vid-grid" id="telaGallery"></div>
+      </div>
+    </section>
+
+    <!-- 5. LLM: Qwen4-35B -->
+    <section class="view" id="view-llm">
+      <aside class="sidebar">
+        <div class="sec-head">
+          <div class="sec-title">Qwen4-35B-A3B</div>
+          <span class="pill acc mono">131K + 识图</span>
+        </div>
+        <div class="lbl"><span>示例对话线程</span></div>
+        <div class="chat-list" id="llmThreadList"></div>
+        <div class="card" style="margin-top:auto">
+          <div class="lbl"><span>标准 OpenAI /v1 接入</span><span style="color:var(--ok)">在线</span></div>
+          <div class="code-pre mono" style="font-size:11px;padding:9px">Base URL: /apps/llm/v1
+Model: Qwen4-35B-A3B-Q4_K_M
+Speed: ~200 tok/s (RTX PRO 6000)</div>
+          <button class="btn-sec" onclick="copyText('https://your-studio.trycloudflare.com/apps/llm/v1', '已复制 OpenAI Base URL 示例')">复制 API 地址</button>
+        </div>
+      </aside>
+      <div class="content">
+        <div class="sec-head">
+          <div class="sec-title">云端私有大模型对话窗（可真实输入体验）</div>
+          <span class="pill ok mono">llama-server CUDA 12.8 · :8001</span>
+        </div>
+        <div class="chat-messages" id="llmMessages"></div>
+        <div class="chat-composer">
+          <input class="inp" id="llmInput" placeholder="输入任意问题试试（例如：帮我把赛博天台戏扩写成 4 个分镜）..." />
+          <button class="btn-primary" id="btnSendLlm" style="width:120px;flex-shrink:0">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TTS -->
+    <section class="view" id="view-tts">
+      <aside class="sidebar">
+        <div class="sec-head">
+          <div class="sec-title">语音创作 · 5 引擎克隆</div>
+          <span class="pill ok mono">:8323</span>
+        </div>
+        <div>
+          <div class="lbl"><span>选择合成引擎</span></div>
+          <select class="sel mono" id="ttsEngineSel">
+            <option value="f5">F5-TTS (24kHz · 超实时 0.18x)</option>
+            <option value="index">IndexTTS-2 (免参考文本 · 情感可控)</option>
+            <option value="voxcpm">VoxCPM2 (48kHz 音质天花板)</option>
+            <option value="qwen">Qwen3-TTS-1.7B (最像本人声线)</option>
+            <option value="vibevoice">VibeVoice-1.5B (1~4人播客对话)</option>
+          </select>
+        </div>
+        <div>
+          <div class="lbl"><span>合成文稿</span></div>
+          <textarea class="ta" id="ttsText">欢迎来到 Colab AI Studio，只需一张云端显卡，生图、视频、配音与 3D 渲染全部一站搞定。</textarea>
+        </div>
+        <button class="btn-primary" onclick="toast('已使用 ' + document.getElementById('ttsEngineSel').value.toUpperCase() + ' 完成配音合成（演示模式，耗时 1.9s）')">立即合成试听（演示）</button>
+      </aside>
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">5 大开源声音克隆引擎矩阵 + 实时试听</div>
+            <div class="sec-sub">内置 20 条免克隆 Edge-TTS 多语声线，也支持上传 5~10 秒参考音频一键克隆</div>
+          </div>
+        </div>
+        <div class="cards-grid" id="ttsCards"></div>
+        <div class="card">
+          <div class="sec-head">
+            <strong>成品音轨试听样例（可直接点击播放）</strong>
+            <span class="pill acc mono">WAV / MP3 · 48kHz</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+            <div style="background:#141312;padding:12px;border-radius:10px;border:1px solid var(--ln)">
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:8px">样例 1 · 长安雪夜花灯环境与人声</div>
+              <audio controls src="demo-media/aud_01_ambient_lantern.mp3" style="width:100%;height:36px"></audio>
+            </div>
+            <div style="background:#141312;padding:12px;border-radius:10px;border:1px solid var(--ln)">
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:8px">样例 2 · 江南烟雨古风配乐原声</div>
+              <audio controls src="demo-media/aud_02_jiangnan_bgm.mp3" style="width:100%;height:36px"></audio>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ASR -->
+    <section class="view" id="view-asr">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">语音转录 · WhisperX large-v3 <span class="pill ok mono">词级时间戳对齐</span></div>
+            <div class="sec-sub">自动中文加标点、支持标准远程 API <span class="mono">POST /apps/asr/transcribe</span>，显存按需加载一键卸载</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sec" id="btnCopySrt">复制 SRT 字幕</button>
+            <button class="btn-primary" id="btnDownSrt" style="width:auto;padding:0 16px;height:34px;font-size:12.5px">下载 demo.srt</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:12.5px;font-weight:700">源音频预览 · demo_intro.mp3</div>
+          <audio controls src="demo-media/aud_01_ambient_lantern.mp3" style="width:100%;height:38px"></audio>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="asrList"></div>
+      </div>
+    </section>
+
+    <!-- 8. AUDIO PRO -->
+    <section class="view" id="view-audio">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">音乐与音效工坊 · Audio Pro</div>
+            <div class="sec-sub">ACE-Step 1.5（AI 写歌）+ MMAudio（视频画面自动配音效）+ Demucs v4（4 轨无损人声/伴奏分离）</div>
+          </div>
+          <span class="pill acc mono">:8930</span>
+        </div>
+        <div class="cards-grid">
+          <div class="card highlight">
+            <div class="sec-head"><strong>ACE-Step 1.5 · 原创音乐生成</strong><span class="pill acc mono">8GB 权重</span></div>
+            <div class="sec-sub">输入风格标签与歌词，秒出完整编曲与人声演唱。</div>
+            <audio controls src="demo-media/aud_02_jiangnan_bgm.mp3" style="width:100%;height:36px"></audio>
+            <button class="btn-sec" onclick="toast('ACE-Step 1.5 已加入演示队列（风格：江南国风笛声 + 细雨氛围）')">生成新曲目（演示）</button>
+          </div>
+          <div class="card">
+            <div class="sec-head"><strong>MMAudio · 视频自动配音效</strong><span class="pill mono">画面对齐</span></div>
+            <div class="sec-sub">读懂视频帧动作（脚步声、雨滴、霓虹电流），一键合成对齐音轨。</div>
+            <audio controls src="demo-media/aud_01_ambient_lantern.mp3" style="width:100%;height:36px"></audio>
+            <button class="btn-sec" onclick="toast('MMAudio 音效轨已与视频时间轴同步对齐')">一键配音效（演示）</button>
+          </div>
+          <div class="card">
+            <div class="sec-head"><strong>Demucs v4 · 智能分轨混音</strong><span class="pill ok mono">4 Stems</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+              <label style="display:flex;justify-content:space-between;font-size:12.5px"><span>Vocals 人声轨</span><input type="checkbox" checked onchange="toast('已切换 Vocals 轨道开关')"/></label>
+              <label style="display:flex;justify-content:space-between;font-size:12.5px"><span>Drums 鼓组轨</span><input type="checkbox" checked onchange="toast('已切换 Drums 轨道开关')"/></label>
+              <label style="display:flex;justify-content:space-between;font-size:12.5px"><span>Bass 低音轨</span><input type="checkbox" checked onchange="toast('已切换 Bass 轨道开关')"/></label>
+              <label style="display:flex;justify-content:space-between;font-size:12.5px"><span>Other 伴奏轨</span><input type="checkbox" checked onchange="toast('已切换 Other 轨道开关')"/></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. VIDEO POST -->
+    <section class="view" id="view-post">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">视频后期工坊 · SeedVR2 超分 + RIFE 补帧 + LatentSync 对口型 + BiRefNet 抠像</div>
+            <div class="sec-sub">拖动下方滑块，实时对比 SeedVR2-3B FP8 超分修复前后画质细节</div>
+          </div>
+          <span class="pill acc mono">:8940</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="ba-wrap" id="baWrap">
+              <img src="demo-media/post_after_upscaled.jpg" alt="SeedVR2 超分后" />
+              <img src="demo-media/post_before_lowres.jpg" alt="原始低清帧" class="ba-before-img" id="baBeforeImg" />
+              <div class="ba-divider" id="baDivider"></div>
+              <div class="ba-lbl mono" style="left:12px;color:#DDD8CE">BEFORE · 原始低清帧</div>
+              <div class="ba-lbl mono" style="right:12px;color:var(--acc2)">AFTER · SeedVR2 2K 超分</div>
+              <div class="ba-handle" id="baHandle">⇄</div>
+            </div>
+            <input type="range" id="baRange" min="5" max="95" value="50" style="width:100%;accent-color:#E2A441" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="card highlight">
+              <div class="sec-head"><strong>SeedVR2-3B FP8 视频超分</strong><span class="pill acc mono">2K 锐化</span></div>
+              <div class="sec-sub">针对 AI 生成视频的轻微涂抹感与细节丢失，一键恢复发丝、灯笼纹理与电影级锐度。</div>
+              <button class="btn-primary" style="height:36px;font-size:12.5px" onclick="toast('已提交 SeedVR2 2K 视频超分任务（演示模式）')">提交超分任务（演示）</button>
+            </div>
+            <div class="card"><strong>RIFE v4.25 丝滑补帧</strong><div class="sec-sub">24fps → 60fps 运动光流插帧，动作镜头告别卡顿。</div></div>
+            <div class="card"><strong>LatentSync 1.6 对口型</strong><div class="sec-sub">精准同步配音与人物嘴型，适配多语言短剧二创。</div></div>
+            <div class="card"><strong>BiRefNet 智能发丝抠像</strong><div class="sec-sub">一键去背景输出透明通道或绿幕素材。</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. LORA FORGE -->
+    <section class="view" id="view-lora">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">LoRA 炼丹工坊 · Qwen Image 2.1 BF16 单卡微调</div>
+            <div class="sec-sub">96GB G4 单卡满血微调，内置调用本地 Qwen4-35B 一键自动视觉打标</div>
+          </div>
+          <span class="pill ok mono">Step 1200 / 1500 · Loss 0.041</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px">
+          <div class="card">
+            <div class="sec-head"><strong>实时训练 Loss 曲线</strong><span class="mono" style="font-size:11.5px;color:var(--acc2)">lr=1e-4 · rank=32 · bf16</span></div>
+            <svg viewBox="0 0 520 200" style="width:100%;height:200px;background:#131211;border-radius:10px;border:1px solid var(--ln)">
+              <path d="M 24 30 Q 110 110, 220 135 T 496 172" stroke="#E2A441" stroke-width="3" fill="none"/>
+              <path d="M 24 30 Q 110 110, 220 135 T 496 172 L 496 190 L 24 190 Z" fill="rgba(226,164,65,0.12)"/>
+              <text x="34" y="24" fill="#9A958C" font-size="11" font-family="monospace">0.32</text>
+              <text x="455" y="164" fill="#62C88E" font-size="12" font-family="monospace">0.041</text>
+            </svg>
+          </div>
+          <div class="card">
+            <div class="sec-head"><strong>自动打标训练集样本（6 张）</strong><button class="btn-sec" onclick="toast('已调用本地 Qwen4-35B 完成 6 张图自动打标')">自动打标</button></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <img src="demo-media/img_01_jiangnan_hanfu.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+              <img src="demo-media/img_02_jiangnan_window.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+              <img src="demo-media/img_03_midnight_cat.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+              <img src="demo-media/img_04_noir_female.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+              <img src="demo-media/img_06_song_scholar.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+              <img src="demo-media/img_09_tela_4090_sample.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. 3D RENDER -->
+    <section class="view" id="view-render">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">3D 渲染工坊 · Blender 5.2.1 Cycles OptiX + Three.js EGL</div>
+            <div class="sec-sub">独立 /dev/shm 67GB 内存高速渲染盘 + FFmpeg NVENC 硬件编码，开渲前自动释放闲置 AI 显存</div>
+          </div>
+          <span class="pill ok mono">OptiX GPU Denoise ON</span>
+        </div>
+        <div class="cards-grid">
+          <div class="card highlight"><strong>Blender 5.2.1 LTS</strong><div class="sec-sub">Cycles NVIDIA OptiX + OpenImageDenoise GPU + 无头 EEVEE EGL 全通。</div></div>
+          <div class="card"><strong>Three.js NVIDIA WebGL 2</strong><div class="sec-sub">Playwright Chromium 无头 ANGLE + EGL 真硬件加速（MAX_TEXTURE_SIZE=32768）。</div></div>
+          <div class="card"><strong>FFmpeg NVENC 编码</strong><div class="sec-sub">支持 h264_nvenc / hevc_nvenc / av1_nvenc 与 libvmaf 质量评估。</div></div>
+        </div>
+        <div class="card">
+          <div class="sec-head"><strong>最近渲染任务日志</strong><button class="btn-sec" onclick="toast('已提交 Blender OptiX 4K 单帧测试渲染（预计 9.2s）')">运行测试渲染</button></div>
+          <div class="code-pre mono">[render 21:14:02] Freeing idle AI VRAM via gateway /studio/api/free -> freed 31.6 GB
+[render 21:14:03] Blender 5.2.1 LTS | Device: NVIDIA RTX PRO 6000 Blackwell (OPTIX)
+[render 21:14:06] Fra:1 Mem:2418.42M | Sample 128/128 | OpenImageDenoise GPU: 0.14s
+[render 21:14:07] Saved: /content/render_work/outputs/shot_01/frame_0001.png (3840x2160)
+[render 21:14:08] FFmpeg hevc_nvenc CQ=18 -> render_output.mp4 [DONE in 5.8s]</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. DRIVE -->
+    <section class="view" id="view-drive">
+      <div class="content">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">云盘资产管理 · Google Drive 模型缓存与作品备份</div>
+            <div class="sec-sub">提前用低成本 CPU 缓存模型权重，重开 GPU 实例冷启动提速 4~6 倍；关机前自动增量备份全部作品</div>
+          </div>
+          <button class="btn-primary" style="width:auto;padding:0 16px;height:36px;font-size:12.5px" onclick="toast('已触发全站作品增量备份至 MyDrive/colab-studio-data/（+14 个新文件）')">一键增量备份全部作品</button>
+        </div>
+        <div class="cards-grid">
+          <div class="card highlight"><strong>colab-qwen-image-2.1/</strong><div class="mono" style="color:var(--acc2);font-size:13px">46.3 GB · 已缓存</div><div class="sec-sub">BF16 三件套 + INT8 ConvRot 权重，开卡直拷秒启。</div></div>
+          <div class="card highlight"><strong>colab-minimax-h3/</strong><div class="mono" style="color:var(--acc2);font-size:13px">72.8 GB · 已缓存</div><div class="sec-sub">FL2VA + Ref2VA + Pika LoRA + Video/Audio VAE。</div></div>
+          <div class="card"><strong>colab-studio-audio/</strong><div class="mono" style="color:var(--ok);font-size:13px">18.4 GB · 已缓存</div><div class="sec-sub">5 引擎 TTS 权重 + WhisperX large-v3 对齐缓存。</div></div>
+          <div class="card"><strong>colab-studio-data/</strong><div class="mono" style="color:var(--blue);font-size:13px">4.2 GB · 实时同步</div><div class="sec-sub">生图画廊、视频成片、TTS 音色库与 LoRA 产物。</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Lightbox / AI Protocol Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal" id="modalBody"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="demo-data.js"></script>
+  <script>
+    const D = window.STUDIO_DEMO;
+    let activeTab = "image";
+    let autoFree = true;
+    let currentVram = D.moduleVram.image;
+    let activeThreadId = D.llmThreads[0].id;
+    let canvasZoom = 1.0;
+    let canvasSynthesizing = false;
+    let canvasPreset = "all";
+
+    const DEFAULT_CANVAS_NODES = [
+      // Left Cluster: Character & Style Image Assets (6 cards spread naturally)
+      { id: "n-img1", kind: "asset", group: "jiangnan", tag: "角色 #1", title: "江南红伞汉服", img: "demo-media/img_01_jiangnan_hanfu.jpg", meta: "Qwen 2.1 BF16", x: 32, y: 84, w: 184, h: 196, linked: true },
+      { id: "n-img2", kind: "asset", group: "jiangnan", tag: "首帧锚点", title: "临水木窗撑伞", img: "demo-media/img_02_jiangnan_window.jpg", meta: "16:9 · 2K", x: 244, y: 76, w: 204, h: 184, linked: true },
+      { id: "n-img3", kind: "asset", group: "neon", tag: "角色 #2", title: "霓虹女主 · 林岚", img: "demo-media/img_04_noir_female.jpg", meta: "Ref2VA 锁脸", x: 32, y: 306, w: 184, h: 214, linked: true },
+      { id: "n-img4", kind: "asset", group: "neon", tag: "角色 #3", title: "霓虹男主 · 陆沉", img: "demo-media/img_05_noir_male.jpg", meta: "Ref2VA 锁脸", x: 244, y: 286, w: 184, h: 214, linked: true },
+      { id: "n-img5", kind: "asset", group: "all", tag: "光影氛围", title: "午夜黑猫暗房", img: "demo-media/img_03_midnight_cat.jpg", meta: "棚拍主光参考", x: 32, y: 546, w: 214, h: 182, linked: true },
+      { id: "n-img6", kind: "asset", group: "neon", tag: "场景锚点", title: "梧桐夜街实景", img: "demo-media/img_07_sycamore_street.jpg", meta: "夜色环境底图", x: 274, y: 526, w: 178, h: 204, linked: true },
+      { id: "n-img7", kind: "asset", group: "all", tag: "胶片风格", title: "35mm 午后逆光", img: "demo-media/img_09_tela_4090_sample.jpg", meta: "色彩 LUT 参考", x: 484, y: 78, w: 192, h: 188, linked: true },
+      { id: "n-aud1", kind: "audio", group: "jiangnan", tag: "音轨 BGM", title: "江南古风竹笛原声", audio: "demo-media/aud_02_jiangnan_bgm.mp3", meta: "48kHz · 声景锁定", x: 484, y: 580, w: 256, h: 142, linked: true },
+
+      // Center Core Fusion Engine
+      { id: "n-engine", kind: "engine", group: "all", tag: "FUSION ENGINE", title: "MiniMax H3 · Ref2VA 多模态融合", meta: "96GB RTX PRO 6000 · Pika 6 步加速 · 音视频同步直出", x: 540, y: 298, w: 296, h: 222, linked: true },
+
+      // Right Cluster: Real Playable Video Output Nodes (4 cards)
+      { id: "n-vid1", kind: "video", group: "jiangnan", tag: "成片 #1 · 16:9", title: "江南烟雨 · 雨巷旋舞", video: "demo-media/vid_03_jiangnan_s2.mp4", poster: "demo-media/poster_03_jiangnan_s2.jpg", meta: "Ref2VA · 6.0s · 36s出片", x: 920, y: 76, w: 288, h: 232, linked: true },
+      { id: "n-vid2", kind: "video", group: "jiangnan", tag: "成片 #2 · 16:9", title: "长安雪夜花灯 · 电影长街", video: "demo-media/vid_01_changan_lantern.mp4", poster: "demo-media/poster_01_lantern.jpg", meta: "T2VA · 6.0s · 38s出片", x: 1234, y: 128, w: 288, h: 232, linked: true },
+      { id: "n-vid3", kind: "video", group: "neon", tag: "成片 #3 · 9:16", title: "霓虹契约 · 雨夜天台对峙", video: "demo-media/vid_05_neon_rooftop.mp4", poster: "demo-media/poster_05_neon_rooftop.jpg", meta: "双人锁定 · 6.0s · 41s", x: 920, y: 344, w: 288, h: 238, linked: true },
+      { id: "n-vid4", kind: "video", group: "all", tag: "成片 #4 · 极速", title: "江南烟雨 · 华灯乌篷夜泊", video: "demo-media/vid_04_jiangnan_boat.mp4", poster: "demo-media/poster_04_jiangnan_boat.jpg", meta: "FL2VA 首尾帧 · 6.0s", x: 1234, y: 400, w: 288, h: 232, linked: true }
+    ];
+    let canvasNodes = JSON.parse(JSON.stringify(DEFAULT_CANVAS_NODES));
+
+    function toast(msg) {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = "toast-item";
+      el.innerHTML = `<span class="dot-ok"></span><span>${msg}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 2800);
+    }
+
+    function copyText(text, label) {
+      navigator.clipboard?.writeText(text).catch(() => {});
+      toast(label || "已复制到剪贴板");
+    }
+
+    function updateVram(val) {
+      currentVram = val;
+      const pct = Math.min(98, Math.max(2, (val / D.gpu.vramTotal) * 100));
+      document.getElementById("vramBar").style.width = pct.toFixed(1) + "%";
+      document.getElementById("vramText").textContent = `${val.toFixed(1)} / ${D.gpu.vramTotal.toFixed(1)} GB`;
+    }
+
+    function switchTab(tab) {
+      if (!document.getElementById("view-" + tab)) return;
+      const prev = activeTab;
+      activeTab = tab;
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+      history.replaceState(null, "", "#" + tab);
+      if (autoFree && prev !== tab) {
+        const freed = Math.max(4.2, currentVram - 2.1).toFixed(1);
+        updateVram(D.moduleVram[tab] || 12.0);
+        toast(`智能显存管家：切页已安全释放 ${freed} GB 旧显存（队列空闲）`);
+      } else {
+        updateVram(D.moduleVram[tab] || 12.0);
+      }
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    document.getElementById("btnAutoFree").addEventListener("click", (e) => {
+      autoFree = !autoFree;
+      e.currentTarget.classList.toggle("on", autoFree);
+      e.currentTarget.textContent = `切页自动清显存：${autoFree ? "开" : "关"}`;
+      toast(autoFree ? "已开启切页自动释放显存保护" : "已关闭切页自动释放显存");
+    });
+
+    document.getElementById("btnManualFree").addEventListener("click", () => {
+      const before = currentVram;
+      updateVram(1.2);
+      toast(`手动清显存完成：已释放 ${Math.max(0, before - 1.2).toFixed(1)} GB，当前占用 1.2 GB`);
+    });
+
+    document.getElementById("btnAutoStop").addEventListener("click", () => {
+      toast("空闲自动停机已启用：30 分钟无操作将自动备份至 Drive 并释放 Colab GPU");
+    });
+
+    function openModal(html) {
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalBg").classList.add("open");
+    }
+    function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
+    document.getElementById("modalBg").addEventListener("click", (e) => { if (e.target.id === "modalBg") closeModal(); });
+
+    document.getElementById("btnAiProto").addEventListener("click", () => {
+      const sample = `# Colab AI Studio — AI Agent Discovery (/llms.txt)
+Base URL: https://your-studio.trycloudflare.com
+Auth: HTTP Basic Auth (WebUI & APIs) | Bearer Token (OpenAI /apps/llm/v1)
+
+Endpoints:
+- GET  /llms.txt                     # Public capability map
+- GET  /openapi.json                 # OpenAPI 3.1 schema
+- POST /studio/api/free              # Safe VRAM unload (queue-aware)
+- POST /apps/llm/v1/chat/completions # Qwen4-35B-A3B OpenAI compatible
+- POST /apps/asr/transcribe          # WhisperX large-v3 transcription`;
+      openModal(`
+        <div class="sec-head">
+          <div class="sec-title">原生 AI Agent 自描述协议（/llms.txt &amp; OpenAPI 3.1）</div>
+          <button class="btn-sec" onclick="closeModal()">关闭</button>
+        </div>
+        <div class="sec-sub">部署完成后运行 <span class="mono">./studio.sh ai-info</span>，直接把地址发给 Claude Code / Codex 即可自动调用全部 11 套云端工具。</div>
+        <div class="code-pre mono">${sample}</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn-sec" onclick="copyText(\`${sample.replace(/`/g, "")}\`, '已复制 /llms.txt 示例')">复制示例</button>
+        </div>
+      `);
+    });
+
+    // 1. Render Image Module
+    function renderImages() {
+      document.getElementById("imgCountBadge").textContent = `${D.images.length} 张样例`;
+      const refStrip = document.getElementById("imgRefStrip");
+      refStrip.innerHTML = D.images.slice(0, 3).map((im, i) => `
+        <button class="ref-chip" onclick="insertRef('@image${i+1} ${im.title.split(' ')[0]}')">
+          <img src="${im.src}" alt=""/><span>@image${i+1} ${im.title.split("·")[0].trim()}</span>
+        </button>
+      `).join("");
+
+      const gal = document.getElementById("imgGallery");
+      gal.innerHTML = D.images.map(im => `
+        <article class="media-card">
+          <div class="media-thumb tall" onclick="previewImage('${im.id}')">
+            <img src="${im.src}" alt="${im.title}" loading="lazy"/>
+            <span class="thumb-badge mono">${im.precision} · ${im.ratio}</span>
+            <span class="thumb-time mono">${im.time}</span>
+          </div>
+          <div class="media-body">
+            <div class="media-title"><span>${im.title}</span><span class="mono" style="font-size:10.5px;color:var(--mu)">${im.res}</span></div>
+            <div class="media-prompt">${im.prompt}</div>
+            <div class="media-foot">
+              <button class="mini-act" onclick="previewImage('${im.id}')">看参数</button>
+              <button class="mini-act" onclick="sendImageToVideo('${im.id}')">→ 图生视频</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.insertRef = function(tag) {
+      const ta = document.getElementById("imgPrompt");
+      ta.value = `${tag} ` + ta.value;
+      toast(`已插入参考胶囊：${tag}`);
+    };
+
+    window.previewImage = function(id) {
+      const im = D.images.find(x => x.id === id);
+      if (!im) return;
+      openModal(`
+        <div class="sec-head">
+          <div class="sec-title">${im.title} <span class="pill acc mono">${im.precision} · ${im.res}</span></div>
+          <button class="btn-sec" onclick="closeModal()">关闭</button>
+        </div>
+        <img src="${im.src}" alt="${im.title}" style="width:100%;max-height:54vh;object-fit:contain;border-radius:10px;background:#0C0B0A"/>
+        <div class="card">
+          <div class="lbl"><span>完整提示词</span><span class="mono">Seed: ${im.seed} · ${im.steps} steps · ${im.time}</span></div>
+          <div style="font-size:13px;line-height:1.65;color:#E6E1D9">${im.prompt}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button class="btn-sec" onclick="copyText('${im.prompt.replace(/'/g, "")}', '已复制提示词')">复制提示词</button>
+          <button class="btn-primary" style="width:auto;padding:0 18px;height:36px" onclick="closeModal();sendImageToVideo('${im.id}')">零下载直传 → 送去 MiniMax H3 生视频</button>
+        </div>
+      `);
+    };
+
+    window.sendImageToVideo = function(id) {
+      const im = D.images.find(x => x.id === id);
+      if (!im) return;
+      document.getElementById("vidFirstFrame").src = im.src;
+      document.getElementById("vidFirstTitle").textContent = im.title;
+      document.getElementById("vidPrompt").value = `以「${im.title}」为首帧，电影级缓推运镜，光影细腻流动，配合自然环境声效。`;
+      switchTab("video");
+      toast(`已将「${im.title}」通过云端零下载管道载入视频首帧`);
+    };
+
+    document.querySelectorAll("#imgRatios .ratio-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#imgRatios .ratio-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        document.getElementById("imgResLabel").textContent = b.dataset.res;
+      });
+    });
+
+    document.getElementById("btnGenImg").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = "RTX PRO 6000 采样中 (28/28)...";
+      setTimeout(() => {
+        const pick = D.images[Math.floor(Math.random() * D.images.length)];
+        D.images.unshift({ ...pick, id: "qi-" + Date.now(), title: "新生成 · " + pick.title.split("·")[0].trim(), time: "6.1s", seed: Math.floor(Math.random() * 90000000) });
+        renderImages();
+        btn.disabled = false;
+        btn.textContent = "开始生成（模拟 2K 出图）";
+        toast("Qwen Image 2.1 BF16 生成完成（演示模式），已置顶到右侧画廊");
+      }, 1100);
+    });
+
+    // 2. Render Video & Tela Galleries
+    function renderVideos() {
+      const cardHtml = (v) => `
+        <article class="media-card">
+          <div class="vid-player-box">
+            <video controls playsinline preload="metadata" poster="${v.poster}" src="${v.src}"></video>
+            <span class="thumb-badge mono">${v.mode}</span>
+            <span class="thumb-time mono">${v.duration} · ${v.time}</span>
+          </div>
+          <div class="media-body">
+            <div class="media-title"><span>${v.title}</span><span class="mono" style="font-size:10.5px;color:var(--acc2)">${v.ratio}</span></div>
+            <div class="mono" style="font-size:11px;color:var(--ok)">${v.engine}</div>
+            <div class="media-prompt">${v.prompt}</div>
+          </div>
+        </article>
+      `;
+      document.getElementById("vidGallery").innerHTML = D.videos.map(cardHtml).join("");
+      document.getElementById("telaGallery").innerHTML = [D.videos[5], D.videos[0], D.videos[3]].map(cardHtml).join("");
+    }
+
+    document.querySelectorAll("#vidModes .ratio-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#vidModes .ratio-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+      });
+    });
+    document.getElementById("btnGenVid").addEventListener("click", () => {
+      toast("MiniMax H3 + Pika 6 步任务已提交（演示模式，真实 RTX PRO 6000 约 35s 出片）");
+    });
+
+    // 3. Render Freeform Multi-Asset Spatial Canvas
+    function renderCanvasWires() {
+      const svg = document.getElementById("canvasWires");
+      const eng = canvasNodes.find(n => n.kind === "engine");
+      if (!svg || !eng) return;
+      const engInX = eng.x;
+      const engInY = eng.y + eng.h / 2;
+      const engOutX = eng.x + eng.w;
+      const engOutY = eng.y + eng.h / 2;
+
+      const paths = [];
+      paths.push(`<defs>
+        <linearGradient id="gIn" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#E2A441"/><stop offset="100%" stop-color="#F3CB83"/></linearGradient>
+        <linearGradient id="gOut" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#F3CB83"/><stop offset="100%" stop-color="#62C88E"/></linearGradient>
+      </defs>`);
+
+      for (const n of canvasNodes) {
+        if (n.kind === "asset" || n.kind === "audio") {
+          const sx = n.x + n.w;
+          const sy = n.y + n.h / 2;
+          const dx = Math.max(60, Math.abs(engInX - sx) * 0.48);
+          const d = `M ${sx} ${sy} C ${sx + dx} ${sy}, ${engInX - dx} ${engInY}, ${engInX} ${engInY}`;
+          const cls = n.linked ? "wire-path active" : "wire-path muted";
+          paths.push(`<path class="${cls}" stroke="url(#gIn)" d="${d}"/>`);
+        } else if (n.kind === "video") {
+          const tx = n.x;
+          const ty = n.y + n.h / 2;
+          const dx = Math.max(60, Math.abs(tx - engOutX) * 0.45);
+          const d = `M ${engOutX} ${engOutY} C ${engOutX + dx} ${engOutY}, ${tx - dx} ${ty}, ${tx} ${ty}`;
+          const cls = n.linked ? "wire-path active" : "wire-path muted";
+          paths.push(`<path class="${cls}" stroke="url(#gOut)" d="${d}"/>`);
+        }
+      }
+      svg.innerHTML = paths.join("");
+    }
+
+    function renderCanvas() {
+      const layer = document.getElementById("canvasNodesLayer");
+      if (!layer) return;
+      const linkedInputs = canvasNodes.filter(n => (n.kind === "asset" || n.kind === "audio") && n.linked).length;
+      const linkedOuts = canvasNodes.filter(n => n.kind === "video" && n.linked).length;
+      document.getElementById("canvasLinkedCount").textContent = `${linkedInputs} 素材 → ${linkedOuts} 视频成片`;
+
+      layer.innerHTML = canvasNodes.map(n => {
+        if (n.kind === "engine") {
+          return `
+            <div class="f-node engine" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px">
+              <span class="port-dot in"></span>
+              <span class="port-dot out"></span>
+              <div class="f-head" style="background:rgba(226,164,65,0.16);color:var(--acc2)">
+                <span>⚡ ${n.tag}</span>
+                <span class="pill ok mono" style="padding:1px 6px;font-size:10px">${canvasSynthesizing ? "合成中..." : "96GB 就绪"}</span>
+              </div>
+              <div style="padding:13px 14px;display:flex;flex-direction:column;gap:9px">
+                <div style="font-size:14.5px;font-weight:800;color:#F5D28B">${n.title}</div>
+                <div style="font-size:11.5px;color:var(--tx2);line-height:1.5">${n.meta}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" class="mono">
+                  <span class="pill acc">输入: ${linkedInputs} 路素材</span>
+                  <span class="pill ok">输出: ${linkedOuts} 条视频</span>
+                </div>
+                <div class="engine-prog"><div class="engine-prog-fill" id="engineProgFill" style="width:${canvasSynthesizing ? "68%" : "100%"}"></div></div>
+                <button class="btn-primary" style="height:34px;font-size:12px;margin-top:2px" onclick="event.stopPropagation();runCanvasSynthesis()">
+                  ${canvasSynthesizing ? "多模态融合采样中 (6/6)..." : "一键融合连线素材 → 生成视频"}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        if (n.kind === "video") {
+          return `
+            <div class="f-node video-out ${n.linked ? "linked" : ""}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px">
+              <span class="port-dot in"></span>
+              <div class="f-head">
+                <span style="color:var(--ok)">🎬 ${n.title}</span>
+                <span class="mono" style="font-size:10px;color:var(--acc2)">${n.tag}</span>
+              </div>
+              <video class="f-media" controls playsinline preload="metadata" poster="${n.poster}" src="${n.video}" style="height:158px" onmousedown="event.stopPropagation()"></video>
+              <div class="f-foot mono">
+                <span>${n.meta}</span>
+                <button class="chip-btn ${n.linked ? "on" : ""}" style="padding:2px 7px;font-size:10px" onclick="event.stopPropagation();toggleCanvasLink('${n.id}')">${n.linked ? "已输出" : "已暂停"}</button>
+              </div>
+            </div>
+          `;
+        }
+        if (n.kind === "audio") {
+          return `
+            <div class="f-node ${n.linked ? "linked" : ""}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px">
+              <span class="port-dot out"></span>
+              <div class="f-head">
+                <span>🎵 ${n.title}</span>
+                <span class="mono" style="font-size:10px;color:var(--acc2)">${n.tag}</span>
+              </div>
+              <div style="padding:10px 10px 4px">
+                <audio controls src="${n.audio}" style="width:100%;height:34px" onmousedown="event.stopPropagation()"></audio>
+              </div>
+              <div class="f-foot mono">
+                <span>${n.meta}</span>
+                <button class="chip-btn ${n.linked ? "on" : ""}" style="padding:2px 7px;font-size:10px" onclick="event.stopPropagation();toggleCanvasLink('${n.id}')">${n.linked ? "已接入" : "接入"}</button>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="f-node ${n.linked ? "linked" : ""}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px">
+            <span class="port-dot out"></span>
+            <div class="f-head">
+              <span>${n.title}</span>
+              <span class="mono" style="font-size:10px;color:var(--acc2)">${n.tag}</span>
+            </div>
+            <img class="f-media" src="${n.img}" alt="${n.title}" style="height:${n.h - 62}px" draggable="false"/>
+            <div class="f-foot mono">
+              <span>${n.meta}</span>
+              <button class="chip-btn ${n.linked ? "on" : ""}" style="padding:2px 7px;font-size:10px" onclick="event.stopPropagation();toggleCanvasLink('${n.id}')">${n.linked ? "已接入" : "接入"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Attach drag handlers for true freeform dragging
+      layer.querySelectorAll(".f-node").forEach(el => {
+        el.addEventListener("mousedown", (e) => {
+          if (e.target.closest("button, video, audio")) return;
+          const id = el.dataset.id;
+          const node = canvasNodes.find(x => x.id === id);
+          if (!node) return;
+          const startX = e.clientX, startY = e.clientY;
+          const origX = node.x, origY = node.y;
+          el.classList.add("selected");
+          const onMove = (ev) => {
+            node.x = Math.max(12, Math.round(origX + (ev.clientX - startX) / canvasZoom));
+            node.y = Math.max(66, Math.round(origY + (ev.clientY - startY) / canvasZoom));
+            el.style.left = node.x + "px";
+            el.style.top = node.y + "px";
+            renderCanvasWires();
+          };
+          const onUp = () => {
+            el.classList.remove("selected");
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        });
+      });
+
+      renderCanvasWires();
+    }
+
+    window.toggleCanvasLink = function(id) {
+      const n = canvasNodes.find(x => x.id === id);
+      if (!n) return;
+      n.linked = !n.linked;
+      renderCanvas();
+      toast(n.linked ? `已将「${n.title}」接入视频融合引擎` : `已断开「${n.title}」连线`);
+    };
+
+    window.applyCanvasPreset = function(preset) {
+      canvasPreset = preset;
+      ["All", "Jiangnan", "Neon"].forEach(k => {
+        const b = document.getElementById("btnPreset" + k);
+        if (b) b.classList.toggle("on", k.toLowerCase() === preset);
+      });
+      canvasNodes.forEach(n => {
+        if (n.kind === "engine") { n.linked = true; return; }
+        n.linked = preset === "all" ? true : (n.group === preset);
+      });
+      renderCanvas();
+      toast(preset === "all" ? "已全部接入 8 路素材 → 4 路视频输出" : `已切换至「${preset === "jiangnan" ? "江南烟雨 MV" : "霓虹契约短剧"}」多素材连线方案`);
+    };
+
+    window.runCanvasSynthesis = function() {
+      if (canvasSynthesizing) return;
+      canvasSynthesizing = true;
+      renderCanvas();
+      toast("MiniMax H3 Ref2VA 正在融合当前画布中的全部连线素材...");
+      setTimeout(() => {
+        canvasSynthesizing = false;
+        renderCanvas();
+        toast("画布多素材视频合成完毕！右侧视频节点可直接点击播放");
+      }, 1200);
+    };
+
+    window.zoomCanvas = function(delta) {
+      canvasZoom = Math.min(1.3, Math.max(0.65, +(canvasZoom + delta).toFixed(2)));
+      document.getElementById("canvasWorld").style.transform = `scale(${canvasZoom})`;
+      document.getElementById("zoomLabel").textContent = Math.round(canvasZoom * 100) + "%";
+    };
+
+    window.resetCanvasLayout = function() {
+      canvasNodes = JSON.parse(JSON.stringify(DEFAULT_CANVAS_NODES));
+      canvasZoom = 1.0;
+      document.getElementById("canvasWorld").style.transform = "scale(1)";
+      document.getElementById("zoomLabel").textContent = "100%";
+      renderCanvas();
+      toast("已重置自由画布节点排版");
+    };
+
+    window.addRandomAssetNode = function() {
+      const pool = [
+        { tag: "新增角色", title: "月夜药轩 · 宋风医者", img: "demo-media/img_06_song_scholar.jpg", meta: "Qwen 2.1 BF16" },
+        { tag: "新增场景", title: "蓝调都市露台", img: "demo-media/img_08_bluehour_terrace.jpg", meta: "建筑场景底图" }
+      ];
+      const pick = pool[canvasNodes.length % pool.length];
+      canvasNodes.push({
+        id: "n-dyn-" + Date.now(),
+        kind: "asset",
+        group: "all",
+        ...pick,
+        x: 470 + (canvasNodes.length % 3) * 28,
+        y: 280 + (canvasNodes.length % 3) * 24,
+        w: 184,
+        h: 196,
+        linked: true
+      });
+      renderCanvas();
+      toast(`已将新素材「${pick.title}」拖入自由画布并自动连线`);
+    };
+
+    // 4. Render LLM Chat
+    function renderLlm() {
+      const th = D.llmThreads.find(t => t.id === activeThreadId) || D.llmThreads[0];
+      document.getElementById("llmThreadList").innerHTML = D.llmThreads.map(t => `
+        <button class="chat-item ${t.id === th.id ? "active" : ""}" onclick="selectThread('${t.id}')">${t.title}</button>
+      `).join("");
+      const box = document.getElementById("llmMessages");
+      box.innerHTML = th.messages.map(m => `
+        <div class="msg ${m.role === "user" ? "user" : "ai"}">
+          ${m.meta ? `<div class="msg-meta mono">${m.meta}</div>` : ""}
+          <div>${m.text}</div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+    window.selectThread = function(id) { activeThreadId = id; renderLlm(); };
+
+    function sendLlmMessage() {
+      const inp = document.getElementById("llmInput");
+      const q = inp.value.trim();
+      if (!q) return;
+      const th = D.llmThreads.find(t => t.id === activeThreadId);
+      th.messages.push({ role: "user", text: q });
+      inp.value = "";
+      renderLlm();
+      setTimeout(() => {
+        th.messages.push({
+          role: "assistant",
+          meta: "Qwen4-35B-A3B · 206.2 tok/s · Demo Reply",
+          text: `收到你的需求：「${q}」\n\n在真实部署的 Colab AI Studio 中，这里直接连接云端 RTX PRO 6000 上的 llama-server（131K 上下文 + 识图 + OpenAI /v1 接口），并可通过 /llms.txt 自动把分镜发送到【图像 2.1】和【视频 H3】批量出片。\n\n点击右上角「一键部署同款 →」即可在你的 Colab 账号中 5 分钟跑起完整实机版！`
+        });
+        renderLlm();
+      }, 450);
+    }
+    document.getElementById("btnSendLlm").addEventListener("click", sendLlmMessage);
+    document.getElementById("llmInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendLlmMessage(); });
+
+    // 5. Render TTS & ASR
+    function renderTtsAsr() {
+      document.getElementById("ttsCards").innerHTML = D.ttsEngines.map((e, i) => `
+        <div class="card ${i === 0 ? "highlight" : ""}">
+          <div class="sec-head"><strong>${e.name}</strong><span class="pill ${i === 0 ? "acc" : ""} mono">${e.badge}</span></div>
+          <div class="sec-sub" style="line-height:1.55">${e.desc}</div>
+          <div class="mono" style="font-size:11px;color:var(--mu);margin-top:auto">VRAM ${e.vram} · RTF ${e.rtf} · ${e.sr}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("asrList").innerHTML = D.asrSegments.map((s, idx) => `
+        <div class="asr-seg">
+          <span class="pill acc mono">#${idx+1}</span>
+          <span class="mono" style="font-size:12px;color:var(--acc2);white-space:nowrap">${s.start} → ${s.end}</span>
+          <span style="font-size:13.5px;line-height:1.55">${s.text}</span>
+        </div>
+      `).join("");
+
+      const srtText = D.asrSegments.map((s, i) => `${i+1}\n${s.start} --> ${s.end}\n${s.text}\n`).join("\n");
+      document.getElementById("btnCopySrt").addEventListener("click", () => copyText(srtText, "已复制完整 SRT 字幕"));
+      document.getElementById("btnDownSrt").addEventListener("click", () => {
+        const blob = new Blob([srtText], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "colab_ai_studio_demo.srt";
+        a.click();
+        toast("已导出 demo.srt 字幕文件");
+      });
+    }
+
+    // 6. Before/After Slider (pixel-accurate clip-path)
+    const baRange = document.getElementById("baRange");
+    const baBeforeImg = document.getElementById("baBeforeImg");
+    const baDivider = document.getElementById("baDivider");
+    const baHandle = document.getElementById("baHandle");
+    function setBa(pct) {
+      const rightInset = 100 - Number(pct);
+      baBeforeImg.style.clipPath = `inset(0 ${rightInset}% 0 0)`;
+      baDivider.style.left = pct + "%";
+      baHandle.style.left = pct + "%";
+      baRange.value = pct;
+    }
+    baRange.addEventListener("input", () => setBa(baRange.value));
+
+    // Init
+    renderImages();
+    renderVideos();
+    renderCanvas();
+    renderLlm();
+    renderTtsAsr();
+    const initHash = location.hash.replace("#", "");
+    if (initHash && document.getElementById("view-" + initHash)) switchTab(initHash);
+  </script>
+</body>
+</html>

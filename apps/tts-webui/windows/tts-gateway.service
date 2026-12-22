@@ -1,0 +1,18 @@
+# systemd unit for the TTS-Station gateway inside WSL2 (installed by deploy_linux.sh)
+[Unit]
+Description=TTS-Station gateway (port 8321, bind from station.json, spawns per-engine workers)
+After=network.target
+
+[Service]
+User=root
+WorkingDirectory=/opt/tts/station
+Environment=PYTHONUNBUFFERED=1
+# WSL puts nvidia-smi in /usr/lib/wsl/lib; systemd units do not read /etc/environment
+Environment=PATH=/usr/lib/wsl/lib:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/opt/tts/engines/F5-TTS/.venv/bin/python /opt/tts/station/gateway.py
+Restart=on-failure
+RestartSec=3
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

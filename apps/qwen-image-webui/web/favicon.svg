@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 图像工坊：琥珀色的 Q，尾巴是「生成」按钮上那颗四角星；深色底在亮 / 暗标签栏上都站得住 -->
+  <rect width="64" height="64" rx="14" fill="#1E1D22"/>
+  <circle cx="28.5" cy="28.5" r="15" fill="none" stroke="#E9A93F" stroke-width="7.5"/>
+  <!-- 四角星先描一圈底色，把它和圆环切开 -->
+  <path d="M46 31 Q46 46 61 46 Q46 46 46 61 Q46 46 31 46 Q46 46 46 31Z" fill="#E9A93F" stroke="#1E1D22" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"/>
+</svg>

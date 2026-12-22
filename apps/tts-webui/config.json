@@ -1,0 +1,313 @@
+{
+  "port": 8323,
+  "bind": "127.0.0.1",
+  "allow_from": [],
+  "_bind_note": "bind=127.0.0.1 只有本机能开控制台。要让别的电脑也能用，把 bind 改成 0.0.0.0 并把那几台的 IP 写进 allow_from（空数组=不限来源，等于对全网段敞开）。",
+  "windows": {
+    "aliases": [
+      "tts-worker"
+    ],
+    "gateway_port": 8321,
+    "gateway_host": "127.0.0.1",
+    "gateway_direct": "127.0.0.1",
+    "allow_from": [],
+    "_allow_note": "网关允许的来源 IP（回环默认放行；空数组表示不限）。",
+    "tunnel_local_port": 18321,
+    "station": "/content/TTS-Station",
+    "asr_python": "/content/TTS-Engines/voxcpm/bin/python",
+    "engines": {
+      "f5": {
+        "python": "/content/TTS-Engines/F5-TTS/.venv/bin/python",
+        "worker": "worker_f5.py",
+        "port": 8331,
+        "cwd": "/content/TTS-Engines/F5-TTS"
+      },
+      "index": {
+        "python": "/content/TTS-Engines/index-tts/.venv/bin/python",
+        "worker": "worker_index.py",
+        "port": 8332,
+        "cwd": "/content/TTS-Engines/index-tts"
+      },
+      "voxcpm": {
+        "python": "/content/TTS-Engines/VoxCPM/.venv/bin/python",
+        "worker": "worker_voxcpm.py",
+        "port": 8333,
+        "cwd": "/content/TTS-Engines/VoxCPM"
+      },
+      "spark": {
+        "python": "/content/TTS-Engines/Spark-TTS/.venv/bin/python",
+        "worker": "worker_spark.py",
+        "port": 8334,
+        "cwd": "/content/TTS-Engines/Spark-TTS"
+      },
+      "qwen": {
+        "python": "/content/TTS-Engines/Qwen3-TTS/.venv/bin/python",
+        "worker": "worker_qwen.py",
+        "port": 8335,
+        "cwd": "/content/TTS-Engines/Qwen3-TTS"
+      },
+      "moss": {
+        "python": "/content/TTS-Engines/MOSS-TTSD/.venv/bin/python",
+        "worker": "worker_moss.py",
+        "port": 8336,
+        "cwd": "/content/TTS-Engines/MOSS-TTSD"
+      },
+      "vibevoice": {
+        "python": "/content/TTS-Engines/VibeVoice/.venv/bin/python",
+        "worker": "worker_vibevoice.py",
+        "port": 8337,
+        "cwd": "/content/TTS-Engines/VibeVoice"
+      }
+    },
+    "gc": {
+      "out_keep_days": 7,
+      "out_keep_files": 200,
+      "refs_stale_days": 1
+    }
+  },
+  "engines": {
+    "f5": {
+      "label": "F5-TTS",
+      "model": "F5TTS_v1_Base",
+      "arch": "flow matching 并行生成 · ~336M",
+      "sr": 24000,
+      "rtf": "0.13~0.45",
+      "chars_per_s": 38.6,
+      "load_est_s": 5,
+      "vram_est_mb": 2500,
+      "needs_ref_text": true,
+      "ref_max_s": 12,
+      "ref_safe_s": 10,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "tags": [
+        "极速",
+        "唯一超实时"
+      ],
+      "pick": "批量生产首选：214 字 4.4 秒出片，比第二名快 14 倍",
+      "warn": "参考音频必须 ≤12 秒，且参考文本与音频严格逐字对应，超了必出废品；逐句模式慢一倍，永远整段",
+      "options": {
+        "nfe_step": {
+          "label": "NFE 步数",
+          "default": 32
+        },
+        "speed": {
+          "label": "语速",
+          "default": 1.0
+        }
+      },
+      "text_warn_chars": 2000,
+      "text_max_chars": 20000,
+      "seg_max_chars": 100,
+      "text_note": "内部自动分块，长文整段安全"
+    },
+    "index": {
+      "label": "IndexTTS-2",
+      "model": "IndexTTS-2 (fp16)",
+      "arch": "自回归 · 免参考文本",
+      "sr": 22050,
+      "rtf": "1.9~2.2",
+      "chars_per_s": 3.4,
+      "load_est_s": 22,
+      "vram_est_mb": 6000,
+      "needs_ref_text": false,
+      "ref_max_s": 30,
+      "ref_safe_s": 30,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "tags": [
+        "最稳",
+        "免参考文本",
+        "情感可控"
+      ],
+      "pick": "稳定性首选：3~30 秒参考全稳、逐字全对、不需要转写",
+      "warn": "内部自动分段，整段喂入即可；情感可用 emo_text 控制",
+      "options": {
+        "emo_text": {
+          "label": "情感描述（可选）",
+          "default": ""
+        },
+        "emo_alpha": {
+          "label": "情感强度",
+          "default": 1.0
+        }
+      },
+      "text_warn_chars": 3000,
+      "text_max_chars": 20000,
+      "seg_max_chars": 100,
+      "text_note": "内部自动分段，长文整段安全"
+    },
+    "voxcpm": {
+      "label": "VoxCPM2",
+      "model": "VoxCPM2 (compile+CUDA Graph)",
+      "arch": "自回归 · 48kHz",
+      "sr": 48000,
+      "rtf": "2.1",
+      "chars_per_s": 3.3,
+      "load_est_s": 31,
+      "vram_est_mb": 7000,
+      "needs_ref_text": true,
+      "ref_max_s": 30,
+      "ref_safe_s": 15,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "tags": [
+        "音质 48k",
+        "流式首包 0.45s"
+      ],
+      "pick": "音质上限首选：48kHz 独一档",
+      "warn": "加载约 31 秒（含编译预热），首次生成再多 13 秒预热",
+      "options": {
+        "cfg_value": {
+          "label": "CFG",
+          "default": 2.0
+        },
+        "inference_timesteps": {
+          "label": "时间步",
+          "default": 10
+        }
+      },
+      "text_warn_chars": 1200,
+      "text_max_chars": 6000,
+      "seg_max_chars": 80,
+      "text_note": "流式生成，超长整段风险中等，建议 1200 字内"
+    },
+    "spark": {
+      "label": "Spark-TTS",
+      "model": "Spark-TTS-0.5B",
+      "arch": "自回归 Qwen2.5-0.5B + BiCodec · 16kHz",
+      "sr": 16000,
+      "rtf": "1.8~1.9",
+      "chars_per_s": 3.6,
+      "load_est_s": 6,
+      "vram_est_mb": 3000,
+      "needs_ref_text": true,
+      "ref_max_s": 10,
+      "ref_safe_s": 10,
+      "ref_min_s": 3,
+      "default_mode": "split",
+      "tags": [
+        "轻量",
+        "加载最快"
+      ],
+      "pick": "低配/快速加载场景；16kHz 采样率最低，不作主力",
+      "warn": "参考 >10 秒不稳（20 秒会失控生成废品、30 秒直接崩溃）；长文本必须逐句（整段又慢又错）",
+      "options": {},
+      "text_warn_chars": 3000,
+      "text_max_chars": 20000,
+      "seg_max_chars": 60,
+      "text_note": "默认逐句，单段短才稳"
+    },
+    "qwen": {
+      "label": "Qwen3-TTS",
+      "model": "Qwen3-TTS-12Hz-1.7B-Base",
+      "arch": "自回归 1.7B · bf16",
+      "sr": 24000,
+      "rtf": "3.6~3.7",
+      "chars_per_s": 1.8,
+      "load_est_s": 6,
+      "vram_est_mb": 5300,
+      "needs_ref_text": true,
+      "ref_max_s": 30,
+      "ref_safe_s": 15,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "tags": [
+        "风格最像",
+        "连口头禅都学"
+      ],
+      "pick": "终稿精修首选：风格迁移最强，但速度垫底（214 字约 2 分钟）",
+      "warn": "一律用 1.7B——4090 实测 0.6B 反而全面更慢；逐句模式会混入参考口头禅，建议整段",
+      "options": {
+        "language": {
+          "label": "语言",
+          "default": "Auto"
+        }
+      },
+      "text_warn_chars": 500,
+      "text_max_chars": 2000,
+      "seg_max_chars": 80,
+      "text_note": "整段直灌模型、无内部分段——超过 2000 字必须改逐句或换引擎"
+    },
+    "moss": {
+      "label": "MOSS-TTSD",
+      "model": "MOSS-TTSD-v1.0 (8B, bf16)",
+      "arch": "多人对话 · 自回归 8B · 一次生成整段对话",
+      "sr": 24000,
+      "rtf": "0.7~1.0",
+      "chars_per_s": 5.5,
+      "load_est_s": 25,
+      "vram_est_mb": 22000,
+      "needs_ref_text": true,
+      "ref_max_s": 30,
+      "ref_safe_s": 10,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "dialog": {
+        "max_speakers": 5
+      },
+      "tags": [
+        "多人对话",
+        "语气最自然"
+      ],
+      "pick": "对话首选：整段对话一次生成，接话、反问、笑都连贯；1~5 人，20 种语言",
+      "warn": "要整张卡（生成峰值约 24G）：加载前会自动卸掉其他引擎；参考 10 秒内最稳，30 秒参考会慢 4 倍",
+      "options": {
+        "temperature": {
+          "label": "温度",
+          "default": 1.1
+        },
+        "seed": {
+          "label": "随机种子（可选）",
+          "default": ""
+        }
+      },
+      "text_warn_chars": 3000,
+      "text_max_chars": 6000,
+      "seg_max_chars": 200,
+      "text_note": "一次最多约 10 分钟音频（8192 token）"
+    },
+    "vibevoice": {
+      "label": "VibeVoice",
+      "model": "VibeVoice-1.5B",
+      "arch": "多人对话 · LLM + 扩散头 1.5B · 免参考文本",
+      "sr": 24000,
+      "rtf": "0.8",
+      "chars_per_s": 7.0,
+      "load_est_s": 15,
+      "vram_est_mb": 9500,
+      "needs_ref_text": false,
+      "ref_max_s": 60,
+      "ref_safe_s": 30,
+      "ref_min_s": 3,
+      "default_mode": "whole",
+      "dialog": {
+        "max_speakers": 4
+      },
+      "tags": [
+        "多人对话",
+        "轻量免转写"
+      ],
+      "pick": "轻量对话：9G 显存、比实时快、不需要参考文本；1~4 人，参考 20~30 秒更生动",
+      "warn": "官方只测过 flash-attn，现走 SDPA 回退（音质可能略差）；中文偶有同音错字，重要成品记得 ASR 回检",
+      "options": {
+        "cfg_scale": {
+          "label": "CFG",
+          "default": 1.3
+        },
+        "diffusion_steps": {
+          "label": "扩散步数",
+          "default": 10
+        },
+        "seed": {
+          "label": "随机种子（可选）",
+          "default": ""
+        }
+      },
+      "text_warn_chars": 4000,
+      "text_max_chars": 12000,
+      "seg_max_chars": 200,
+      "text_note": "一次最长约 90 分钟音频"
+    }
+  }
+}

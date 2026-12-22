@@ -1,0 +1,30 @@
+[
+  {
+    "id": "cat_sitcom",
+    "title": "文生 · 15 秒竖屏猫咪小剧场",
+    "seconds": 15,
+    "lines_expected": true,
+    "extra_context": [
+      "skills/h3-genres/references/animal-sitcom.md"
+    ],
+    "task": "用文生（T2VA）写一段 15 秒、9:16 竖屏的卡通动物小剧场：一只橘猫趁主人转身偷吃桌上的煎鱼，被回头的主人（一只柯基）撞见。柯基说「你又偷吃！」，橘猫叼着鱼跳下桌逃走。画风是 3D 卡通。按工作台的文生三字段格式写完整提示词。"
+  },
+  {
+    "id": "r2v_dialogue",
+    "title": "参考生 · 两人同框、一人说话的六段式",
+    "seconds": 10,
+    "lines_expected": true,
+    "extra_context": [
+      "skills/h3-director/SKILL.md"
+    ],
+    "task": "写一段参考生（Ref2VA）六段式提示词，10 秒、16:9。这一段的素材按顺序是：<Picture 1> 女主（25 岁，短发，米色风衣），<Picture 2> 男主（30 岁，黑框眼镜，深灰西装），<Picture 3> 夜晚的咖啡馆靠窗座位，<Audio 1> 女主的音色参考。剧情：两人对坐，女主把一份文件推过去，说「这是最后一次，我不会再帮你了。」男主只是低头看文件，不说话。女主是这一段唯一说话的人。"
+  },
+  {
+    "id": "i2v_talking",
+    "title": "图生 · 单人口播一镜到底",
+    "seconds": 12,
+    "lines_expected": true,
+    "task": "写一段图生（I2VA）提示词，12 秒、9:16。首帧 <Picture 1> 是一位 30 岁左右的女医生坐在诊室办公桌后的胸像，白大褂、齐肩黑发、戴细框眼镜，背后是书架。她对着镜头说：「胆结石不一定要手术，先看症状，再看结石大小。」说完微笑点头。机位固定不动。",
+    "image_mode": true
+  }
+]

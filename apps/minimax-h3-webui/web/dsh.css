@@ -1,0 +1,325 @@
+/* 嵌进 DeepSeek Harness 时的皮肤（external-harness-plugin 插件）。
+   只在 <html data-embed="dsh"> 下生效——插件打开工作台时带 ?embed=dsh，单独打开时这里一条都不起作用。
+
+   颜色来自 Harness 本身：插件读 Harness 页面上的 --dsw-* 设计 token，postMessage 传进来写到 <html> 上，
+   Harness 切深浅色时实时跟着变。下面每个 var() 的第二个值只是传到之前的兜底（官方浅色 / 深色的实际值）。
+
+   设计取向照 Harness 官方规范：系统字体、0.5px 细线、8/12/16 圆角、主按钮黑白、
+   选中态用中性灰底、链接与进度用 DeepSeek 蓝、弹层无边框 + 阴影、标签不全大写。 */
+
+html[data-embed="dsh"] {
+  --x-bg: var(--dsw-alias-bg-base, rgb(255, 255, 255));
+  --x-fg: var(--dsw-alias-label-primary, rgb(15, 17, 21));
+  --x-fg2: var(--dsw-alias-label-secondary, rgb(97, 102, 107));
+  --x-fg3: var(--dsw-alias-label-tertiary, rgb(129, 133, 140));
+  --x-card: var(--dsw-alias-card-fill, rgb(249, 250, 251));
+  --x-line: var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  --x-line-strong: var(--dsw-alias-border-l4, rgba(0, 0, 0, 0.16));
+  --x-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
+  --x-active: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, 0.1));
+  --x-selected: var(--dsw-specific-sidebar-nav-item-active, rgb(235, 238, 242));
+  --x-link: var(--dsw-alias-link, rgb(65, 118, 230));
+  --x-primary: var(--dsw-alias-button-primary-fill, rgb(15, 17, 21));
+  --x-primary-hover: var(--dsw-alias-button-primary-hover, rgb(67, 69, 74));
+  --x-on-primary: var(--dsw-alias-label-primary-inverted, rgb(255, 255, 255));
+  --x-warn-bg: var(--dsw-alias-state-warn-tertiary, rgb(254, 245, 231));
+  --x-warn-fg: var(--dsw-alias-state-warn-label, rgb(221, 134, 41));
+  --x-err: var(--dsw-alias-state-error-primary, rgb(236, 19, 19));
+  --x-ok: var(--dsw-alias-state-success-primary, rgb(34, 197, 94));
+  --x-panel-shadow: var(--dsw-elevation-panel,
+    0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(15, 17, 21, 0.12));
+  --x-prominent-shadow: var(--dsw-elevation-prominent,
+    0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 16px 48px rgba(15, 17, 21, 0.18));
+  --x-r-sm: var(--dsw-radius-sm, 8px);
+  --x-r-md: var(--dsw-radius-md, 12px);
+  --x-r-lg: var(--dsw-radius-lg, 16px);
+  --x-r-xs: var(--dsw-radius-xs, 4px);
+
+  /* 工作台自己的变量全部改指到上面这套。色阶的语义是「离背景多远」，
+     所以用「文字色按比例混进背景色」生成，深浅两套自动成立。 */
+  --bg: var(--x-bg);
+  --surface: var(--x-card);
+  --text: var(--x-fg);
+  --accent: var(--x-link);
+  --divider: var(--x-line);
+  --n100: color-mix(in srgb, var(--x-fg) 3%, var(--x-bg));
+  --n200: color-mix(in srgb, var(--x-fg) 6%, var(--x-bg));
+  --n300: var(--x-line);
+  --n400: color-mix(in srgb, var(--x-fg) 22%, var(--x-bg));
+  --n500: var(--x-fg3);
+  --n600: var(--x-fg3);
+  --n700: var(--x-fg2);
+  --n800: color-mix(in srgb, var(--x-fg) 82%, var(--x-bg));
+  --n900: var(--x-fg);
+  --a100: color-mix(in srgb, var(--x-link) 10%, var(--x-bg));
+  --a200: color-mix(in srgb, var(--x-link) 18%, var(--x-bg));
+  --a300: color-mix(in srgb, var(--x-link) 32%, var(--x-bg));
+  --a400: color-mix(in srgb, var(--x-link) 60%, var(--x-bg));
+  --a500: color-mix(in srgb, var(--x-link) 85%, var(--x-bg));
+  --a600: color-mix(in srgb, var(--x-link) 88%, var(--x-fg));
+  --a700: var(--x-link);
+  --a800: color-mix(in srgb, var(--x-link) 72%, var(--x-fg));
+  --a900: color-mix(in srgb, var(--x-link) 50%, var(--x-fg));
+  --on-accent: var(--dsw-alias-label-on-color, rgb(255, 255, 255));
+  --warn: var(--x-err);
+  --warn-h: color-mix(in srgb, var(--x-err) 85%, var(--x-fg));
+  --media: rgb(15, 17, 21);
+  --scrim: rgb(0, 0, 0);
+  --font: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif);
+  --mono: var(--ds-font-family-code, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace);
+  --shadow-md: var(--x-panel-shadow);
+  --shadow-lg: var(--x-prominent-shadow);
+}
+html[data-embed="dsh"][data-theme="dark"] {
+  --x-bg: var(--dsw-alias-bg-base, rgb(21, 21, 23));
+  --x-fg: var(--dsw-alias-label-primary, rgb(249, 250, 251));
+  --x-fg2: var(--dsw-alias-label-secondary, rgb(207, 211, 214));
+  --x-fg3: var(--dsw-alias-label-tertiary, rgb(173, 178, 184));
+  --x-card: var(--dsw-alias-card-fill, rgb(44, 44, 46));
+  --x-line: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
+  --x-line-strong: var(--dsw-alias-border-l4, rgba(255, 255, 255, 0.2));
+  --x-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
+  --x-active: var(--dsw-alias-interactive-bg-active, rgba(255, 255, 255, 0.14));
+  --x-selected: var(--dsw-specific-sidebar-nav-item-active, rgb(67, 69, 74));
+  --x-link: var(--dsw-alias-link, rgb(122, 170, 255));
+  --x-primary: var(--dsw-alias-button-primary-fill, rgb(249, 250, 251));
+  --x-primary-hover: var(--dsw-alias-button-primary-hover, rgb(235, 238, 242));
+  --x-on-primary: var(--dsw-alias-label-primary-inverted, rgb(53, 54, 56));
+  --x-warn-bg: var(--dsw-alias-state-warn-tertiary, rgb(66, 41, 6));
+  --x-err: var(--dsw-alias-state-error-primary, rgb(242, 90, 90));
+  --x-panel-shadow: var(--dsw-elevation-panel,
+    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.45));
+  --x-prominent-shadow: var(--dsw-elevation-prominent,
+    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 16px 48px rgba(0, 0, 0, 0.55));
+  --media: rgb(0, 0, 0);
+}
+
+/* ── 字体与排版：系统字体、中等字重、标签不全大写 ── */
+html[data-embed="dsh"] body { font: 400 14px/1.6 var(--font); }
+html[data-embed="dsh"] :is(h1, h2, h3, h4, h5) { font-weight: 600; letter-spacing: 0; }
+html[data-embed="dsh"] h1 { font-size: 30px; }
+html[data-embed="dsh"] h2 { font-size: 24px; }
+html[data-embed="dsh"] h3 { font-size: 20px; }
+html[data-embed="dsh"] h4 { font-size: 17px; }
+html[data-embed="dsh"] h5 { font-size: 15px; }
+html[data-embed="dsh"] :is(.kicker, .lb, .stage, .connbanner .t, .wflayer,
+  .gallery.list .grow.head, table.tbl th) {
+  text-transform: none; letter-spacing: 0;
+}
+html[data-embed="dsh"] .lb { font-size: 12px; line-height: 18px; color: var(--x-fg2); font-weight: 500; }
+html[data-embed="dsh"] .stage { font-weight: 600; }
+html[data-embed="dsh"] :is(.hint, .dim) { color: var(--x-fg3); }
+html[data-embed="dsh"] ::selection { background: var(--dsw-alias-bg-document-selection, color-mix(in srgb, var(--x-link) 30%, transparent)); }
+html[data-embed="dsh"] :focus-visible { outline: 2px solid var(--x-link); outline-offset: 1px; border-radius: var(--x-r-xs); }
+
+/* ── 分隔线：2px 粗线全部换成 0.5px 细线 ── */
+html[data-embed="dsh"] :is(header, .connbanner, .failbar, .runbar, .sechead, .dirbar, .wfbar,
+  .card, .envhero, .gitem, .running-card, .skel > div, .cliprow:last-child, .pop .search) {
+  border-bottom-width: 0.5px; border-bottom-color: var(--x-line);
+}
+html[data-embed="dsh"] :is(.split > .side, .wfcanvas) { border-right-width: 0.5px; border-right-color: var(--x-line); }
+html[data-embed="dsh"] :is(.gitem, .running-card, .skel > div) { border-right-width: 0.5px; border-right-color: var(--x-line); }
+html[data-embed="dsh"] :is(.envgroup, .pop .foot) { border-top-width: 0.5px; border-top-color: var(--x-line); }
+html[data-embed="dsh"] .rule { height: 0.5px; background: var(--x-line); }
+html[data-embed="dsh"] .gutter::before { width: 0.5px; left: 2.25px; background: var(--x-line); }
+html[data-embed="dsh"] .gutter:hover::before, html[data-embed="dsh"] .gutter.dragging::before { width: 2px; left: 1.5px; background: var(--x-link); }
+html[data-embed="dsh"] table.tbl th { border-bottom: 0.5px solid var(--x-line); font-size: 12px; color: var(--x-fg3); }
+html[data-embed="dsh"] table.tbl td { border-bottom: 0.5px solid var(--x-line); }
+
+/* ── 顶栏：工作台自己的 logo 和深浅色按钮不要了（Harness 侧栏和插件条已经有），深浅色跟着 Harness ── */
+html[data-embed="dsh"] header { padding: 10px 20px; gap: 16px; }
+html[data-embed="dsh"] header .brand, html[data-embed="dsh"] .thmbtn { display: none; }
+html[data-embed="dsh"] .projbtn {
+  background: transparent; border: 0.5px solid var(--x-line-strong); border-radius: var(--x-r-sm);
+  padding: 5px 10px; font-weight: 500;
+}
+html[data-embed="dsh"] .projbtn svg { stroke: var(--x-fg2); }
+html[data-embed="dsh"] nav { gap: 2px; padding: 2px; border-radius: var(--x-r-sm); }
+html[data-embed="dsh"] nav button {
+  border: 0; border-radius: var(--x-r-sm); padding: 5px 12px; font-size: 14px; line-height: 20px;
+  color: var(--x-fg2);
+}
+html[data-embed="dsh"] nav button.active { background: var(--x-selected); color: var(--x-fg); font-weight: 500; }
+html[data-embed="dsh"] .hstat { color: var(--x-fg3); }
+html[data-embed="dsh"] .hstat button.link { border-left: 0.5px solid var(--x-line); }
+
+/* 连不上 ComfyUI 等：整条大红换成官方的警示条 */
+html[data-embed="dsh"] .connbanner {
+  background: var(--x-warn-bg); color: var(--x-fg); padding: 9px 20px;
+}
+html[data-embed="dsh"] .connbanner .t { color: var(--x-warn-fg); font-weight: 600; font-size: 12px; }
+html[data-embed="dsh"] .connbanner button {
+  background: var(--x-primary); color: var(--x-on-primary); border-radius: var(--x-r-sm);
+  font-weight: 500; padding: 4px 12px;
+}
+html[data-embed="dsh"] .connbanner button.ghost {
+  background: transparent; color: var(--x-fg); border: 0.5px solid var(--x-line-strong);
+}
+
+/* ── 按钮 ── */
+html[data-embed="dsh"] :is(button.act, a.act) {
+  background: var(--x-primary); border: 0; color: var(--x-on-primary);
+  border-radius: var(--x-r-sm); padding: 8px 16px; font: 500 14px/20px var(--font);
+}
+html[data-embed="dsh"] :is(button.act, a.act):active { background: var(--x-primary-hover); }
+html[data-embed="dsh"] button.act:disabled { background: var(--x-primary); }
+html[data-embed="dsh"] button.act.warn { background: var(--x-err); color: var(--dsw-alias-label-on-color, #fff); }
+html[data-embed="dsh"] :is(button.mini, a.mini, select.mini) {
+  border: 0.5px solid var(--x-line-strong); border-radius: var(--x-r-sm);
+  font: 500 13px/18px var(--font); padding: 5px 11px;
+}
+html[data-embed="dsh"] button.mini:active { background: var(--x-active); }
+html[data-embed="dsh"] button.mini.on { background: var(--x-selected); border-color: transparent; color: var(--x-fg); font-weight: 500; }
+html[data-embed="dsh"] :is(.link, .mini-link) { color: var(--x-link); font-weight: 500; }
+html[data-embed="dsh"] .link.mute { color: var(--x-fg2); }
+html[data-embed="dsh"] .link.pinned { background: var(--x-selected); color: var(--x-fg); border-radius: var(--x-r-xs); font-weight: 500; }
+html[data-embed="dsh"] .acts .vr { width: 0.5px; background: var(--x-line-strong); }
+
+/* 分段控件：官方那种浅灰底 + 选中项白底 */
+html[data-embed="dsh"] .seg {
+  border: 0; background: var(--x-hover); border-radius: var(--x-r-sm); padding: 2px; gap: 2px;
+}
+html[data-embed="dsh"] .seg > * + * { border-left: 0; }
+html[data-embed="dsh"] .seg > :is(button, span) { border-radius: 6px; padding: 6px 12px; color: var(--x-fg2); }
+html[data-embed="dsh"] .seg > .on {
+  background: var(--x-bg); color: var(--x-fg); font-weight: 500;
+  box-shadow: 0 0 0 0.5px var(--x-line), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+html[data-embed="dsh"] .steps { border: 0; background: var(--x-hover); border-radius: var(--x-r-sm); padding: 2px; gap: 2px; }
+html[data-embed="dsh"] .steps button { border-radius: 6px; color: var(--x-fg2); }
+html[data-embed="dsh"] .steps button + button { border-left: 0; }
+html[data-embed="dsh"] .steps button.now {
+  background: var(--x-bg); color: var(--x-fg); font-weight: 500;
+  box-shadow: 0 0 0 0.5px var(--x-line), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* ── 表单 ── */
+html[data-embed="dsh"] :is(input:where(:not([type=checkbox]):not([type=radio]):not([type=file])), select, textarea) {
+  background: var(--x-bg); border: 0.5px solid var(--x-line-strong); border-radius: var(--x-r-sm);
+  font: 400 14px/1.55 var(--font); caret-color: var(--x-link); padding: 7px 10px;
+}
+html[data-embed="dsh"] :is(input, select, textarea):focus { border-color: var(--x-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--x-link) 18%, transparent); }
+html[data-embed="dsh"] :is(input[type=checkbox], input[type=radio]) { accent-color: var(--x-link); }
+html[data-embed="dsh"] .ro { color: var(--x-fg); font-weight: 600; }
+
+/* ── 小零件 ── */
+html[data-embed="dsh"] .dot { border-radius: 50%; corner-shape: round; width: 8px; height: 8px; }
+html[data-embed="dsh"] .dot.ok { background: var(--x-ok); }
+html[data-embed="dsh"] .dot.bad { background: var(--x-err); }
+html[data-embed="dsh"] .dot.warn { background: var(--dsw-alias-state-warn-primary, rgb(245, 158, 11)); }
+html[data-embed="dsh"] .stage.run { color: var(--x-link); }
+html[data-embed="dsh"] .stage.done { color: var(--x-ok); }
+html[data-embed="dsh"] .stage.err { color: var(--x-err); }
+html[data-embed="dsh"] .tag { border-radius: var(--x-r-xs); }
+html[data-embed="dsh"] .tag.neutral { background: var(--x-hover); color: var(--x-fg2); }
+html[data-embed="dsh"] .tag.outline { border: 0.5px solid var(--x-link); }
+html[data-embed="dsh"] .chip { background: var(--x-selected); color: var(--x-fg); border-radius: 999px; corner-shape: round; font-weight: 500; }
+html[data-embed="dsh"] .note {
+  border-left: 0; border-radius: var(--x-r-sm); background: var(--x-warn-bg); color: var(--x-fg);
+}
+html[data-embed="dsh"] :is(.note b, .note strong) { color: var(--x-warn-fg); }
+html[data-embed="dsh"] .note.mute { background: var(--x-card); color: var(--x-fg2); }
+html[data-embed="dsh"] .note.lock { border-left: 0; }
+html[data-embed="dsh"] .log { border: 0.5px solid var(--x-line); border-radius: var(--x-r-sm); background: var(--x-card); }
+html[data-embed="dsh"] .bar { height: 3px; border-radius: 999px; background: var(--x-hover); }
+html[data-embed="dsh"] .bar i { background: var(--x-link); border-radius: 999px; }
+html[data-embed="dsh"] .runbar { background: var(--x-card); }
+
+/* 卡片式区块：素材槽、提示块、文件夹选择器圆角化 */
+html[data-embed="dsh"] :is(.slot, .addslot) { border-radius: var(--x-r-md); border: 1px dashed var(--x-line-strong); background: var(--x-card); }
+html[data-embed="dsh"] .slot.filled { border: 0.5px solid var(--x-line); }
+html[data-embed="dsh"] :is(.slot:hover, .addslot:hover) { border-color: var(--x-link); color: var(--x-link); }
+html[data-embed="dsh"] :is(.slot img, .refitem img, .refitem video) { border-radius: var(--x-r-sm); }
+html[data-embed="dsh"] :is(.slot .x, .refitem .x) { border-radius: 0 var(--x-r-sm) 0 var(--x-r-sm); }
+html[data-embed="dsh"] .tips { border: 0.5px solid var(--x-line); border-radius: var(--x-r-md); }
+html[data-embed="dsh"] .tips code { background: var(--x-hover); color: var(--x-fg); border-radius: var(--x-r-xs); }
+html[data-embed="dsh"] .chainpin { border-left: 0; border-radius: var(--x-r-sm); background: var(--a100); }
+html[data-embed="dsh"] :is(.fbtop .mono, .fblist) { border: 0.5px solid var(--x-line-strong); border-radius: var(--x-r-sm); }
+html[data-embed="dsh"] :is(.fbrow, .pop .pr, .scanrow, .pitem, .cliprow, .spec > span, .kv > span,
+  .gallery.list .grow, .candrow) { border-bottom-width: 0.5px; border-bottom-color: var(--x-line); }
+
+/* 画廊：卡片圆角 + 序号改成中性徽标 */
+html[data-embed="dsh"] .gitem .idx {
+  background: color-mix(in srgb, rgb(0, 0, 0) 55%, transparent); color: #fff;
+  border-radius: var(--x-r-xs); top: 8px; left: 8px; font-weight: 600;
+}
+html[data-embed="dsh"] :is(.gitem video, .gitem .pl, .cliprow .cvid, .chainpin video) { border-radius: var(--x-r-sm); }
+html[data-embed="dsh"] .gitem .thumb { padding: 10px 10px 0; }
+html[data-embed="dsh"] :is(.running-card .mk, .empty .mk) { background: var(--x-link); border-radius: 999px; }
+
+/* 导演页分镜 */
+html[data-embed="dsh"] .cliprow .cnum { color: var(--x-fg3); font-weight: 600; }
+html[data-embed="dsh"] .cliprow.now { background: var(--x-hover); }
+html[data-embed="dsh"] .cliprow.now .cnum { color: var(--x-link); }
+html[data-embed="dsh"] .chipx { border: 0.5px solid var(--x-line-strong); border-radius: 999px; corner-shape: round; padding: 3px 10px; }
+html[data-embed="dsh"] .chipx.on { background: var(--x-selected); border-color: transparent; color: var(--x-fg); font-weight: 500; }
+html[data-embed="dsh"] .chipx .cs { border-left-color: var(--x-line-strong); }
+html[data-embed="dsh"] :is(.ucell img, .ucell video, .ucell .au, .pitem .pth img, .pitem .pth video, .pitem .pth .au) { border-radius: var(--x-r-xs); }
+html[data-embed="dsh"] .pitem .pid { color: var(--x-fg3); }
+
+/* 环境自检：整块朱红头图换成卡片 */
+html[data-embed="dsh"] .envhero {
+  background: var(--x-card); color: var(--x-fg); margin: 16px 20px; border-radius: var(--x-r-lg);
+  border-bottom: 0;
+}
+html[data-embed="dsh"] .envhero.ok { background: var(--x-card); }
+html[data-embed="dsh"] .envhero .kicker { color: var(--x-fg3); }
+html[data-embed="dsh"] .envhero button {
+  background: var(--x-primary); color: var(--x-on-primary); border-radius: var(--x-r-sm); font-weight: 500;
+}
+html[data-embed="dsh"] table.tbl tr.miss { background: var(--x-warn-bg); }
+html[data-embed="dsh"] :is(table.tbl tr.miss td, tr.miss .idetail, tr.miss .envfix) { color: var(--x-fg); }
+html[data-embed="dsh"] .dltrack { border: 0; border-radius: 999px; background: var(--x-hover); height: 6px; }
+html[data-embed="dsh"] .dlfill { border-radius: 999px; background: var(--x-link); }
+html[data-embed="dsh"] .pack { border-radius: var(--x-r-xs); }
+
+/* 工作流图 */
+html[data-embed="dsh"] .wfnode rect { rx: 8; stroke: var(--x-line-strong); }
+html[data-embed="dsh"] .wfnode.sel rect { fill: var(--x-primary); stroke: var(--x-primary); }
+html[data-embed="dsh"] :is(.wfnode.sel .t1, .wfnode.sel .t2, .wfnode.sel .t3) { fill: var(--x-on-primary); }
+
+/* ── 弹层：无边框 + 官方阴影 + 圆角 ── */
+html[data-embed="dsh"] .pop {
+  border: 0; border-radius: var(--x-r-md); box-shadow: var(--x-panel-shadow); overflow: hidden;
+  background: var(--dsw-menu-surface-fill, var(--x-bg));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, none);
+}
+html[data-embed="dsh"] .pop .pr.on { background: var(--x-selected); }
+html[data-embed="dsh"] .pop .pr.on .sq { background: var(--x-link); border-radius: 50%; }
+html[data-embed="dsh"] .modal { background: var(--dsw-alias-bg-mask-1, rgba(0, 0, 0, 0.24)); }
+html[data-embed="dsh"] .mbox { background: var(--x-bg); border-radius: var(--x-r-lg); box-shadow: var(--x-prominent-shadow); padding: 20px; }
+html[data-embed="dsh"] .mhead b { font-weight: 600; font-size: 17px; }
+html[data-embed="dsh"] .mbody pre { border: 0.5px solid var(--x-line); border-radius: var(--x-r-sm); background: var(--x-card); }
+html[data-embed="dsh"] .lbxbox { border-radius: var(--x-r-lg); box-shadow: var(--x-prominent-shadow); }
+html[data-embed="dsh"] .lbxhead b { font-weight: 600; }
+html[data-embed="dsh"] .toast {
+  background: var(--dsw-alias-toast-bg, rgb(53, 54, 56)); color: var(--dsw-alias-toast-label, #fff);
+  border-radius: var(--x-r-md); box-shadow: var(--x-panel-shadow);
+}
+html[data-embed="dsh"] .toast.bad { background: var(--x-err); color: #fff; }
+html[data-embed="dsh"] .toast .undo { color: var(--dsw-alias-toast-action, rgb(122, 170, 255)); }
+
+/* ── 滚动条：细、圆、不抢眼 ── */
+html[data-embed="dsh"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-embed="dsh"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-embed="dsh"] ::-webkit-scrollbar-thumb { background: var(--x-line-strong); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+
+/* ── hover 只给有鼠标的设备（官方规范） ── */
+@media (hover: hover) {
+  html[data-embed="dsh"] :is(button.act, a.act):hover { background: var(--x-primary-hover); border-color: transparent; }
+  html[data-embed="dsh"] button.act.warn:hover { background: var(--warn-h); }
+  html[data-embed="dsh"] :is(button.mini, a.mini):hover { background: var(--x-hover); }
+  html[data-embed="dsh"] :is(.link, .mini-link):hover { color: var(--x-link); text-decoration: underline dotted; text-underline-offset: 3px; }
+  html[data-embed="dsh"] .link.mute:hover { color: var(--x-fg); }
+  html[data-embed="dsh"] nav button:hover { background: var(--x-hover); color: var(--x-fg); }
+  html[data-embed="dsh"] nav button.active:hover { background: var(--x-selected); }
+  html[data-embed="dsh"] .seg > :not(.on):hover,
+  html[data-embed="dsh"] .steps button:not(.now):not(:disabled):hover { background: var(--x-hover); color: var(--x-fg); }
+  html[data-embed="dsh"] .projbtn:hover { background: var(--x-hover); border-color: var(--x-line-strong); }
+  html[data-embed="dsh"] :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: var(--dsw-alias-border-selected, rgb(173, 178, 184)); }
+  html[data-embed="dsh"] :is(.pop .pr, .fbrow):hover { background: var(--x-hover); }
+  html[data-embed="dsh"] .gallery.list .grow:hover { background: var(--x-hover); }
+  html[data-embed="dsh"] .chipx:hover { border-color: var(--x-link); color: var(--x-link); }
+  html[data-embed="dsh"] .wfnode:hover rect { stroke: var(--x-link); }
+}
